@@ -2,10 +2,11 @@
 
 A clean, modular, installable Progressive Web App (**DH Guide**) built for students.
 
-- Opens on the **DH Guide Subjects Hub** (`Mu‘āṣara`, `Organisational Behaviour` + ready-to-edit subject template slots).
+- Opens on the **DH Guide Subjects Hub** (`Mu‘āṣara`, `Organisational Behaviour`, `The Divine Reality` + a ready-to-edit subject template slot).
 - Tapping **Mu‘āṣara** opens its **Chapters** page.
 - Tapping **Chapter 1: Treasures in the Sunnah** launches the full interactive cosmic voyage with all 13 Hadīths, verified Arabic *matn*, grading badges, and live HTML5 Canvas simulations.
 - Tapping **Organisational Behaviour** opens the full 16-week DHIU syllabus (4 parts) with simple analogies, interactive labs, quizzes, cheat sheets, and on-device mastered-week progress.
+- Tapping **The Divine Reality** opens Hamza Andreas Tzortzis’s 16 chapters (4 parts) as original Explain-Like-I’m-10 summaries, each with a unique interactive visual lab, quiz, memory cheat, and on-device mastered-chapter progress.
 
 ## Folder Structure
 
@@ -22,6 +23,8 @@ dh_guide_pwa/
 │   ├── simulations.js  # Interactive HTML5 Canvas animations & Chart.js visuals
 │   ├── ob-data.js      # Organisational Behaviour: 16 weeks, parts & ELI10 storyboards
 │   ├── ob.js           # Organisational Behaviour interactive learning engine
+│   ├── divine-data.js  # The Divine Reality: 16 chapters, ELI10 summaries & quizzes
+│   ├── divine.js       # The Divine Reality interactive learning engine (16 visual labs)
 │   └── app.js          # DH Guide Hub router, PWA installer, Audio & Voyage engine
 └── assets/
     ├── hero-earth.png  # Prologue cover backdrop

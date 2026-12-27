@@ -2,7 +2,7 @@
 // DH GUIDE — APP STATE, ROUTER, PWA & VOYAGE ENGINE
 // =========================================================================
 const state = {
-  view: 'hub', // 'hub' | 'subject' | 'voyage'
+  view: 'hub', // 'hub' | 'subject' | 'voyage' | 'ob' | 'divine'
   activeSubjectId: null,
   activeChapterId: null,
   searchQuery: '',
@@ -245,7 +245,7 @@ function updateHeader() {
     backBtn.classList.remove('hidden');
     backLbl.textContent = 'Subjects';
     titleEl.textContent = subj ? subj.name : 'Subject';
-    subEl.textContent = subj ? `${subj.nameAr} · ${subj.id === 'ob' ? '16 Weeks' : 'Chapters'}` : 'DH Guide';
+    subEl.textContent = subj ? `${subj.nameAr} · ${subj.id === 'ob' ? '16 Weeks' : (subj.id === 'divine' ? '16 Chapters' : 'Chapters')}` : 'DH Guide';
     vControls.classList.add('hidden'); vControls.classList.remove('flex');
     pWrap.classList.add('hidden');
     bNav.classList.add('hidden');
@@ -254,6 +254,14 @@ function updateHeader() {
     backLbl.textContent = 'OB Syllabus';
     titleEl.textContent = 'Organisational Behaviour';
     subEl.textContent = `Week ${typeof obState !== 'undefined' ? obState.week : 1} of 16 · DHIU`;
+    vControls.classList.add('hidden'); vControls.classList.remove('flex');
+    pWrap.classList.add('hidden');
+    bNav.classList.add('hidden');
+  } else if (state.view === 'divine') {
+    backBtn.classList.remove('hidden');
+    backLbl.textContent = 'Divine Reality';
+    titleEl.textContent = 'The Divine Reality';
+    subEl.textContent = `Chapter ${typeof divineState !== 'undefined' ? divineState.chapter : 1} of 16 · Tzortzis`;
     vControls.classList.add('hidden'); vControls.classList.remove('flex');
     pWrap.classList.add('hidden');
     bNav.classList.add('hidden');
@@ -295,6 +303,7 @@ function openSubject(subjectId) {
   playChime(392);
   updateHeader();
   if (subj.id === 'ob' && typeof renderObSubjectPage === 'function') renderObSubjectPage(subj);
+  else if (subj.id === 'divine' && typeof renderDivineSubjectPage === 'function') renderDivineSubjectPage(subj);
   else renderSubject(subj);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -309,6 +318,11 @@ function openChapter(subjectId, chapterId) {
   if (ch.module === 'ob-guide' && typeof openObPart === 'function') {
     const pNum = Number(String(ch.id).replace('ob-p', '')) || 1;
     openObPart(pNum);
+    return;
+  }
+  if (ch.module === 'divine-guide' && typeof openDivinePart === 'function') {
+    const pNum = Number(String(ch.id).replace('divine-p', '')) || 1;
+    openDivinePart(pNum);
     return;
   }
   state.view = 'voyage';
@@ -334,6 +348,7 @@ function renderHub() {
   const explored = state.visited.size;
   const pct = Math.round((explored / 13) * 100);
   const obProg = typeof getObProgress === 'function' ? getObProgress() : { count: 0, total: 16, pct: 0 };
+  const divineProg = typeof getDivineProgress === 'function' ? getDivineProgress() : { count: 0, total: 16, pct: 0 };
   const availableCount = SUBJECTS.filter(s => s.status === 'available').length;
 
   stage.innerHTML = `
@@ -361,7 +376,7 @@ function renderHub() {
               <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Live Subjects</div>
             </div>
             <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl px-4 py-3 text-center min-w-[96px]">
-              <div class="text-2xl font-bold text-amber-800">${explored + obProg.count}/${13 + obProg.total}</div>
+              <div class="text-2xl font-bold text-amber-800">${explored + obProg.count + divineProg.count}/${13 + obProg.total + divineProg.total}</div>
               <div class="text-[10px] uppercase tracking-wider text-amber-900/70 font-medium">Items Done</div>
             </div>
           </div>
@@ -374,7 +389,7 @@ function renderHub() {
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
             <input id="subject-search" type="search" value="${state.searchQuery.replace(/"/g, '&quot;')}"
-              placeholder="Search subjects or chapters (e.g., Mu‘āṣara, OB, Motivation)..."
+              placeholder="Search subjects or chapters (e.g., Mu‘āṣara, OB, Divine Reality)..."
               class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#123c8c] focus:ring-2 focus:ring-blue-100 transition" />
           </div>
         </div>
@@ -408,8 +423,8 @@ function renderHub() {
                 <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${s.tagline}</p>
 
                 ${isLive ? (() => {
-                  const sPct = s.id === 'ob' ? obProg.pct : pct;
-                  const sLabel = s.id === 'ob' ? `${obProg.count} / ${obProg.total} weeks mastered` : `${liveChCount} interactive chapter · ${s.chapters.length} total`;
+                  const sPct = s.id === 'ob' ? obProg.pct : (s.id === 'divine' ? divineProg.pct : pct);
+                  const sLabel = s.id === 'ob' ? `${obProg.count} / ${obProg.total} weeks mastered` : (s.id === 'divine' ? `${divineProg.count} / ${divineProg.total} chapters mastered` : `${liveChCount} interactive chapter · ${s.chapters.length} total`);
                   return `
                   <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
                     <div class="flex items-center justify-between text-[11px] text-slate-600">
@@ -804,6 +819,7 @@ document.getElementById('btn-brand').addEventListener('click', goHome);
 document.getElementById('btn-back').addEventListener('click', () => {
   if (state.view === 'voyage') openSubject(state.activeSubjectId || 'muasara');
   else if (state.view === 'ob') openSubject('ob');
+  else if (state.view === 'divine') openSubject('divine');
   else goHome();
 });
 document.getElementById('btn-install').addEventListener('click', handleInstallClick);
@@ -845,6 +861,9 @@ window.addEventListener('keydown', e => {
   } else if (state.view === 'ob' && typeof obState !== 'undefined') {
     if (e.key === 'ArrowRight' && obState.week < OB_WEEKS.length) openObWeek(obState.week + 1);
     if (e.key === 'ArrowLeft' && obState.week > 1) openObWeek(obState.week - 1);
+  } else if (state.view === 'divine' && typeof divineState !== 'undefined') {
+    if (e.key === 'ArrowRight' && divineState.chapter < DIVINE_CHAPTERS.length) openDivineChapter(divineState.chapter + 1);
+    if (e.key === 'ArrowLeft' && divineState.chapter > 1) openDivineChapter(divineState.chapter - 1);
   }
 });
 
