@@ -245,7 +245,15 @@ function updateHeader() {
     backBtn.classList.remove('hidden');
     backLbl.textContent = 'Subjects';
     titleEl.textContent = subj ? subj.name : 'Subject';
-    subEl.textContent = subj ? `${subj.nameAr} · Chapters` : 'DH Guide';
+    subEl.textContent = subj ? `${subj.nameAr} · ${subj.id === 'ob' ? '16 Weeks' : 'Chapters'}` : 'DH Guide';
+    vControls.classList.add('hidden'); vControls.classList.remove('flex');
+    pWrap.classList.add('hidden');
+    bNav.classList.add('hidden');
+  } else if (state.view === 'ob') {
+    backBtn.classList.remove('hidden');
+    backLbl.textContent = 'OB Syllabus';
+    titleEl.textContent = 'Organisational Behaviour';
+    subEl.textContent = `Week ${typeof obState !== 'undefined' ? obState.week : 1} of 16 · DHIU`;
     vControls.classList.add('hidden'); vControls.classList.remove('flex');
     pWrap.classList.add('hidden');
     bNav.classList.add('hidden');
@@ -286,7 +294,8 @@ function openSubject(subjectId) {
   state.activeChapterId = null;
   playChime(392);
   updateHeader();
-  renderSubject(subj);
+  if (subj.id === 'ob' && typeof renderObSubjectPage === 'function') renderObSubjectPage(subj);
+  else renderSubject(subj);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -295,6 +304,11 @@ function openChapter(subjectId, chapterId) {
   const ch = subj && subj.chapters.find(c => c.id === chapterId);
   if (!ch || ch.status !== 'available') {
     showToast('This chapter is marked Coming Soon');
+    return;
+  }
+  if (ch.module === 'ob-guide' && typeof openObPart === 'function') {
+    const pNum = Number(String(ch.id).replace('ob-p', '')) || 1;
+    openObPart(pNum);
     return;
   }
   state.view = 'voyage';
@@ -319,6 +333,7 @@ function renderHub() {
   );
   const explored = state.visited.size;
   const pct = Math.round((explored / 13) * 100);
+  const obProg = typeof getObProgress === 'function' ? getObProgress() : { count: 0, total: 16, pct: 0 };
   const availableCount = SUBJECTS.filter(s => s.status === 'available').length;
 
   stage.innerHTML = `
@@ -343,11 +358,11 @@ function renderHub() {
           <div class="flex gap-3 shrink-0">
             <div class="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-center min-w-[96px]">
               <div class="text-2xl font-bold text-[#123c8c]">${availableCount}</div>
-              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Live Subject</div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Live Subjects</div>
             </div>
             <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl px-4 py-3 text-center min-w-[96px]">
-              <div class="text-2xl font-bold text-amber-800">${explored}/13</div>
-              <div class="text-[10px] uppercase tracking-wider text-amber-900/70 font-medium">Hadīths Read</div>
+              <div class="text-2xl font-bold text-amber-800">${explored + obProg.count}/${13 + obProg.total}</div>
+              <div class="text-[10px] uppercase tracking-wider text-amber-900/70 font-medium">Items Done</div>
             </div>
           </div>
         </div>
@@ -359,7 +374,7 @@ function renderHub() {
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
             <input id="subject-search" type="search" value="${state.searchQuery.replace(/"/g, '&quot;')}"
-              placeholder="Search subjects or chapters (e.g., Mu‘āṣara, Sunnah)..."
+              placeholder="Search subjects or chapters (e.g., Mu‘āṣara, OB, Motivation)..."
               class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#123c8c] focus:ring-2 focus:ring-blue-100 transition" />
           </div>
         </div>
@@ -392,17 +407,20 @@ function renderHub() {
                 </div>
                 <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${s.tagline}</p>
 
-                ${isLive ? `
+                ${isLive ? (() => {
+                  const sPct = s.id === 'ob' ? obProg.pct : pct;
+                  const sLabel = s.id === 'ob' ? `${obProg.count} / ${obProg.total} weeks mastered` : `${liveChCount} interactive chapter · ${s.chapters.length} total`;
+                  return `
                   <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
                     <div class="flex items-center justify-between text-[11px] text-slate-600">
-                      <span>${liveChCount} interactive chapter · ${s.chapters.length} total</span>
-                      <span class="text-[#123c8c] font-semibold">${pct}% explored</span>
+                      <span>${sLabel}</span>
+                      <span class="text-[#123c8c] font-semibold">${sPct}% done</span>
                     </div>
                     <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                      <div class="h-full bg-gradient-to-r from-[#123c8c] to-[#b88e28] rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                      <div class="h-full bg-gradient-to-r from-[#123c8c] to-[#b88e28] rounded-full transition-all duration-500" style="width:${sPct}%"></div>
                     </div>
-                  </div>
-                ` : `
+                  </div>`;
+                })() : `
                   <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
                     <span>Template Slot</span>
                     <span class="font-medium">${s.code}</span>
@@ -785,6 +803,7 @@ function toggleAutoTour() {
 document.getElementById('btn-brand').addEventListener('click', goHome);
 document.getElementById('btn-back').addEventListener('click', () => {
   if (state.view === 'voyage') openSubject(state.activeSubjectId || 'muasara');
+  else if (state.view === 'ob') openSubject('ob');
   else goHome();
 });
 document.getElementById('btn-install').addEventListener('click', handleInstallClick);
@@ -823,6 +842,9 @@ window.addEventListener('keydown', e => {
   if (state.view === 'voyage') {
     if (e.key === 'ArrowRight') { stopAutoTour(); goToStation(state.currentIndex + 1); }
     if (e.key === 'ArrowLeft') { stopAutoTour(); goToStation(state.currentIndex - 1); }
+  } else if (state.view === 'ob' && typeof obState !== 'undefined') {
+    if (e.key === 'ArrowRight' && obState.week < OB_WEEKS.length) openObWeek(obState.week + 1);
+    if (e.key === 'ArrowLeft' && obState.week > 1) openObWeek(obState.week - 1);
   }
 });
 
