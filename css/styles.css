@@ -1,71 +1,109 @@
+/* =========================================================================
+   DH GUIDE — Clean Academic Light Theme (Royal Blue, Warm Gold & Ivory)
+   ========================================================================= */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --bg-page: #f6f8fc;
+  --bg-card: rgba(255, 255, 255, 0.92);
+  --bg-card-strong: rgba(255, 255, 255, 0.96);
+  --border-soft: rgba(18, 60, 140, 0.10);
+  --border-gold: rgba(184, 142, 40, 0.30);
+  --ink-primary: #13223b;
+  --ink-secondary: #4a5a75;
+  --royal: #123c8c;
+  --royal-soft: #1e4fae;
+  --gold-accent: #b88e28;
+  --gold-light: #d9b44a;
 }
+
 html, body {
-  background: #030612;
-  color: #e8edf7;
-  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg-page);
+  color: var(--ink-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
   min-height: 100vh;
 }
+
 .font-display {
   font-family: 'Cormorant Garamond', Georgia, serif;
 }
+
 .font-arabic {
   font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', Georgia, serif;
-  line-height: 2.05;
+  line-height: 2.08;
   letter-spacing: 0;
 }
+
+/* Crisp elevated white card surface */
 .glass {
-  background: rgba(10, 18, 42, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(217, 180, 74, 0.18);
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-soft);
+  box-shadow: 0 4px 20px rgba(15, 34, 68, 0.045), 0 1px 3px rgba(15, 34, 68, 0.03);
 }
+
 .glass-strong {
-  background: rgba(7, 12, 30, 0.88);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(217, 180, 74, 0.28);
+  background: var(--bg-card-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(18, 60, 140, 0.13);
+  box-shadow: 0 10px 30px rgba(15, 34, 68, 0.07), 0 2px 6px rgba(15, 34, 68, 0.03);
 }
+
+/* Elegant Royal Blue & Gold gradient display text */
 .gold-gradient-text {
-  background: linear-gradient(120deg, #f8e5b4 0%, #d9b44a 50%, #f0c96c 100%);
+  background: linear-gradient(120deg, #0e2e6e 0%, #1a4ca8 52%, #b08520 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
 .hero-glow {
-  box-shadow: 0 0 80px rgba(56, 189, 248, 0.14), 0 0 40px rgba(217, 180, 74, 0.12);
+  box-shadow: 0 18px 50px rgba(18, 60, 140, 0.14), 0 4px 16px rgba(184, 142, 40, 0.10);
 }
+
+/* Smooth entrance */
 .station-enter {
-  animation: stationFadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: stationFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
 @keyframes stationFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
+
 @keyframes slowSpin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-@keyframes reverseSpin {
-  from { transform: rotate(360deg); }
-  to { transform: rotate(0deg); }
+
+.spin-slow { animation: slowSpin 52s linear infinite; }
+
+/* Card hover lift */
+.subject-card {
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease, box-shadow 0.26s ease;
 }
-.spin-slow { animation: slowSpin 48s linear infinite; }
-.spin-rev { animation: reverseSpin 36s linear infinite; }
+.subject-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px rgba(18, 60, 140, 0.09);
+}
+
+.chapter-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+}
+.chapter-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(18, 60, 140, 0.08);
+}
+
+/* Refined interactive range slider */
 input[type="range"].cosmic-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(217,180,74,0.35), rgba(56,189,248,0.45));
+  background: linear-gradient(90deg, rgba(18,60,140,0.22), rgba(184,142,40,0.45));
   outline: none;
 }
 input[type="range"].cosmic-slider::-webkit-slider-thumb {
@@ -74,36 +112,100 @@ input[type="range"].cosmic-slider::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff5d6, #d9b44a);
-  border: 2px solid #081026;
-  box-shadow: 0 0 12px rgba(217, 180, 74, 0.8);
+  background: radial-gradient(circle at 35% 35%, #2b66d4, #123c8c);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(18, 60, 140, 0.45);
   cursor: pointer;
 }
 input[type="range"].cosmic-slider::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff5d6, #d9b44a);
-  border: 2px solid #081026;
-  box-shadow: 0 0 12px rgba(217, 180, 74, 0.8);
+  background: radial-gradient(circle at 35% 35%, #2b66d4, #123c8c);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(18, 60, 140, 0.45);
   cursor: pointer;
 }
-.custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.custom-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
-.custom-scroll::-webkit-scrollbar-thumb { background: rgba(217,180,74,0.3); border-radius: 999px; }
 
-.subject-card {
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, background-color 0.28s ease, box-shadow 0.28s ease;
-}
-.subject-card:hover {
-  transform: translateY(-3px);
-}
-.chapter-card {
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background-color 0.25s ease;
-}
-.chapter-card:hover {
-  transform: translateY(-2px);
-}
 .safe-bottom {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Soft scrollbars */
+.custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scroll::-webkit-scrollbar-track { background: rgba(18, 60, 140, 0.04); }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(18, 60, 140, 0.20); border-radius: 999px; }
+
+/* Make canvas overlay pills readable over dark space simulation frames */
+#sim-overlay .glass-strong {
+  background: rgba(10, 18, 38, 0.80) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25) !important;
+}
+#sim-overlay .glass-strong * {
+  color: inherit;
+}
+
+/* Keep simulation control bar crisp & light */
+#sim-controls {
+  background: #f8fafd !important;
+  border-top: 1px solid rgba(18, 60, 140, 0.10) !important;
+  color: #1e293b !important;
+}
+#sim-controls .text-slate-300,
+#sim-controls .text-slate-200 {
+  color: #334155 !important;
+}
+#sim-controls .text-slate-400 {
+  color: #64748b !important;
+}
+#sim-controls .text-amber-300,
+#sim-controls .text-amber-200,
+#sim-controls .text-amber-100 {
+  color: #9a6f10 !important;
+}
+#sim-controls .text-sky-300,
+#sim-controls .text-sky-200,
+#sim-controls .text-sky-100,
+#sim-controls .text-cyan-200 {
+  color: #0e4a9e !important;
+}
+#sim-controls .text-purple-300,
+#sim-controls .text-purple-100 {
+  color: #6d28d9 !important;
+}
+#sim-controls .text-emerald-300,
+#sim-controls .text-emerald-200 {
+  color: #047857 !important;
+}
+#sim-controls .text-red-300 {
+  color: #b91c1c !important;
+}
+#sim-controls .text-pink-300 {
+  color: #be185d !important;
+}
+#sim-controls button.bg-white\/5,
+#sim-controls button.bg-white\/10 {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+#sim-controls button.bg-white\/5:hover,
+#sim-controls button.bg-white\/10:hover {
+  background: #eef2ff !important;
+  border-color: #93c5fd !important;
+}
+#sim-controls button.bg-amber-400,
+#sim-controls button.bg-cyan-400,
+#sim-controls button.bg-orange-400 {
+  background: #123c8c !important;
+  border-color: #123c8c !important;
+  color: #ffffff !important;
+}
+#sim-controls button.bg-sky-500\/20,
+#sim-controls button.bg-purple-500\/20 {
+  background: #123c8c !important;
+  border-color: #123c8c !important;
+  color: #ffffff !important;
 }
