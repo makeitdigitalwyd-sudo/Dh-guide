@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030612" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DH Guide" />
+  <title>DH Guide — University Study Companion</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cosmos: '#030612',
+            abyss: '#081026',
+            gold: { DEFAULT: '#d9b44a', light: '#f5dca0', dim: '#8b6f26' },
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="relative custom-scroll selection:bg-amber-400/30 selection:text-amber-100">
+
+  <!-- Persistent Ambient Starfield -->
+  <canvas id="bg-stars" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+  <div class="fixed inset-0 pointer-events-none z-0" style="background:
+    radial-gradient(circle at 18% 20%, rgba(56,189,248,0.08) 0%, transparent 45%),
+    radial-gradient(circle at 82% 75%, rgba(217,180,74,0.08) 0%, transparent 48%),
+    radial-gradient(circle at 50% 50%, rgba(15,23,58,0.42) 0%, transparent 75%);"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 glass-strong border-b border-amber-400/20">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <!-- Left: Brand or Back Button -->
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btn-back" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-medium text-slate-200 transition flex items-center gap-1" title="Go back">
+          <span>←</span><span id="back-label" class="hidden sm:inline">Back</span>
+        </button>
+        <button id="btn-brand" class="flex items-center gap-2.5 min-w-0 group text-left">
+          <img src="assets/icon-192.png" alt="Darul Huda Islamic University" class="w-9 h-9 rounded-xl object-cover border border-amber-400/55 shrink-0 shadow-sm group-hover:border-amber-300 transition" />
+          <div class="min-w-0">
+            <div id="header-title" class="font-display text-lg sm:text-xl font-bold leading-none gold-gradient-text truncate">DH Guide</div>
+            <div id="header-sub" class="text-[10px] sm:text-[11px] tracking-widest uppercase text-slate-400 truncate">University Companion</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Right: Contextual Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div id="voyage-controls-bar" class="hidden items-center gap-1.5 sm:gap-2">
+          <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-slate-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span id="progress-label">0 / 13 Explored</span>
+          </div>
+          <button id="btn-autotour" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-200 transition flex items-center gap-1.5" title="Auto-guided voyage">
+            <span id="autotour-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+            <span class="hidden md:inline" id="autotour-text">Auto-Tour</span>
+          </button>
+          <button id="btn-sound" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/15 text-slate-300 transition flex items-center gap-1" title="Toggle ambient cosmic audio">
+            <svg id="sound-icon-off" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+            <svg id="sound-icon-on" class="w-4 h-4 hidden text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <span class="hidden lg:inline">Audio</span>
+          </button>
+          <button id="btn-map" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 transition flex items-center gap-1">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+            <span class="hidden sm:inline">Map</span>
+          </button>
+        </div>
+
+        <button id="btn-install" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-100 transition flex items-center gap-1.5" title="Install DH Guide on your device">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <span>Install</span>
+        </button>
+      </div>
+    </div>
+    <div id="top-progress-wrap" class="hidden h-0.5 bg-white/5 w-full">
+      <div id="top-progress-bar" class="h-full bg-gradient-to-r from-amber-500 via-amber-300 to-sky-400 transition-all duration-500" style="width:0%"></div>
+    </div>
+  </header>
+
+  <!-- Main Stage -->
+  <main id="stage" class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-6 pb-28"></main>
+
+  <!-- Bottom Floating Voyage Scrubber (Only shown inside Voyage chapter) -->
+  <nav id="bottom-nav" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-4xl glass-strong rounded-2xl px-3 sm:px-4 py-2.5 shadow-2xl safe-bottom">
+    <div class="flex items-center justify-between gap-2">
+      <button id="btn-prev" class="px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed border border-white/10 text-xs sm:text-sm font-medium text-slate-200 transition flex items-center gap-1 shrink-0">
+        <span>←</span><span class="hidden sm:inline">Prev</span>
+      </button>
+      <div id="scrubber-dots" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto py-1 px-1 max-w-full"></div>
+      <button id="btn-next" class="px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 disabled:opacity-30 disabled:cursor-not-allowed border border-amber-400/40 text-xs sm:text-sm font-semibold text-amber-100 transition flex items-center gap-1 shrink-0">
+        <span class="hidden sm:inline" id="next-label">Next</span><span>→</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Voyage Map Modal -->
+  <div id="map-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="glass-strong rounded-2xl max-w-4xl w-full max-h-[86vh] flex flex-col overflow-hidden shadow-2xl border border-amber-400/30">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h2 class="font-display text-2xl font-bold gold-gradient-text">Chapter One — Voyage Map</h2>
+          <p class="text-xs text-slate-400">13 Hadīths from <em>Treasures in the Sunnah</em> by Zaghlul El-Naggar · Al-Falah Foundation, 2004</p>
+        </div>
+        <button id="btn-close-map" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto custom-scroll space-y-5">
+        <div id="map-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal (for iOS Safari or when browser prompt isn't active) -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="glass-strong rounded-2xl max-w-md w-full p-6 space-y-4 border border-amber-400/30 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="assets/icon-192.png" alt="DH Guide icon" class="w-12 h-12 rounded-xl border border-amber-400/35" />
+          <div>
+            <h2 class="font-display text-2xl font-bold text-white leading-tight">Install DH Guide</h2>
+            <p class="text-xs text-slate-400">Keep your study guide on your home screen</p>
+          </div>
+        </div>
+        <button id="btn-close-install" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+      <div id="install-modal-body" class="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+          <div class="text-xs uppercase tracking-wider text-amber-300 font-semibold mb-1">Android / Chrome / Edge</div>
+          Open the browser menu (<strong class="text-white">⋮</strong>) and tap <strong class="text-white">Install app</strong> or <strong class="text-white">Add to Home screen</strong>.
+        </div>
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+          <div class="text-xs uppercase tracking-wider text-sky-300 font-semibold mb-1">iPhone / iPad (Safari)</div>
+          Tap the <strong class="text-white">Share</strong> button and select <strong class="text-white">Add to Home Screen</strong>.
+        </div>
+        <p class="text-[11px] text-slate-400 pt-1">Note: Full offline caching and native install prompts activate automatically once this folder is hosted on HTTPS (e.g., Vercel, Netlify, or GitHub Pages).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+    <div class="glass-strong px-4 py-2 rounded-xl text-xs text-amber-100 border border-amber-400/40 shadow-xl" id="toast-msg"></div>
+  </div>
+
+  <script src="js/subjects.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/simulations.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
