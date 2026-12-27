@@ -172,7 +172,7 @@ function startGlobalStarfield() {
       a: Math.random() * 0.65 + 0.2,
       s: Math.random() * 0.14 + 0.025,
       p: Math.random() * Math.PI * 2,
-      c: i % 9 === 0 ? '245,220,160' : (i % 7 === 0 ? '147,210,255' : '226,232,240'),
+      c: i % 5 === 0 ? '184,142,40' : (i % 3 === 0 ? '18,60,140' : '148,163,184'),
     });
   }
 
@@ -183,7 +183,7 @@ function startGlobalStarfield() {
     for (const st of stars) {
       st.y -= st.s;
       if (st.y < -4) { st.y = h + 4; st.x = Math.random() * w; }
-      const twinkle = st.a * (0.65 + 0.35 * Math.sin(t * 1.8 + st.p));
+      const twinkle = st.a * 0.22 * (0.65 + 0.35 * Math.sin(t * 1.4 + st.p));
       ctx.beginPath();
       ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${st.c},${twinkle.toFixed(3)})`;
@@ -323,30 +323,31 @@ function renderHub() {
 
   stage.innerHTML = `
     <section class="station-enter space-y-6 max-w-5xl mx-auto">
-      <!-- Clean Welcome Hero -->
-      <div class="glass rounded-3xl p-6 sm:p-9 border border-amber-400/25 relative overflow-hidden">
-        <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-amber-400/10 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-sky-500/10 blur-3xl pointer-events-none"></div>
+      <!-- Clean Prestigious Welcome Banner -->
+      <div class="bg-white rounded-3xl p-6 sm:p-9 border border-slate-200/90 shadow-lg shadow-blue-950/[0.04] relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#123c8c] via-sky-500 to-[#b88e28]"></div>
+        <div class="absolute -top-20 -right-16 w-64 h-64 rounded-full bg-blue-100/60 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-amber-100/60 blur-3xl pointer-events-none"></div>
         <div class="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
           <div class="space-y-2.5 max-w-xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[11px] uppercase tracking-widest font-medium">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#123c8c] text-[11px] uppercase tracking-widest font-semibold">
               <span>University Study Hub</span>
               <span>·</span>
-              <span>Installable App</span>
+              <span>Darul Huda</span>
             </div>
             <h1 class="font-display text-4xl sm:text-5xl font-bold gold-gradient-text leading-tight">Welcome to DH Guide</h1>
-            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Pick a subject below to explore interactive chapters, verified Arabic texts, and visual study simulations built for students.
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Select a subject below to explore interactive chapters, verified Arabic texts, and clean visual simulations designed for focused study.
             </p>
           </div>
           <div class="flex gap-3 shrink-0">
-            <div class="glass rounded-2xl px-4 py-3 text-center min-w-[92px]">
-              <div class="text-xl font-bold text-amber-200">${availableCount}</div>
-              <div class="text-[10px] uppercase tracking-wider text-slate-400">Live Subject</div>
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-center min-w-[96px]">
+              <div class="text-2xl font-bold text-[#123c8c]">${availableCount}</div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Live Subject</div>
             </div>
-            <div class="glass rounded-2xl px-4 py-3 text-center min-w-[92px]">
-              <div class="text-xl font-bold text-sky-200">${explored}/13</div>
-              <div class="text-[10px] uppercase tracking-wider text-slate-400">Hadīths Read</div>
+            <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl px-4 py-3 text-center min-w-[96px]">
+              <div class="text-2xl font-bold text-amber-800">${explored}/13</div>
+              <div class="text-[10px] uppercase tracking-wider text-amber-900/70 font-medium">Hadīths Read</div>
             </div>
           </div>
         </div>
@@ -359,7 +360,7 @@ function renderHub() {
             </svg>
             <input id="subject-search" type="search" value="${state.searchQuery.replace(/"/g, '&quot;')}"
               placeholder="Search subjects or chapters (e.g., Mu‘āṣara, Sunnah)..."
-              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400/60 transition" />
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#123c8c] focus:ring-2 focus:ring-blue-100 transition" />
           </div>
         </div>
       </div>
@@ -367,8 +368,8 @@ function renderHub() {
       <!-- Subjects Section -->
       <div class="space-y-3">
         <div class="flex items-center justify-between px-1">
-          <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white">Subjects</h2>
-          <span class="text-xs text-slate-400">Tap a subject to open its chapters</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#13223b]">Subjects</h2>
+          <span class="text-xs text-slate-500">Tap a subject to open its chapters</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -376,35 +377,35 @@ function renderHub() {
             const isLive = s.status === 'available';
             const liveChCount = s.chapters.filter(c => c.status === 'available').length;
             return `
-              <button data-subj="${s.id}" class="subj-btn subject-card text-left glass rounded-2xl p-5 sm:p-6 border ${isLive ? 'border-amber-400/35 hover:border-amber-300/70 hover:shadow-xl hover:shadow-amber-500/10' : 'border-white/10 opacity-75 hover:opacity-95'}">
+              <button data-subj="${s.id}" class="subj-btn subject-card text-left bg-white rounded-2xl p-5 sm:p-6 border ${isLive ? 'border-blue-200/90 hover:border-[#123c8c]' : 'border-slate-200/80 opacity-80 hover:opacity-100'} shadow-sm">
                 <div class="flex items-start justify-between gap-3 mb-4">
-                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center border" style="background:${s.accent}18; border-color:${s.accent}44">
+                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center border" style="background:${s.accent}12; border-color:${s.accent}35">
                     ${subjectIconSvg(s.icon, s.accent)}
                   </div>
-                  <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider ${isLive ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/30' : 'bg-white/5 text-slate-400 border border-white/10'}">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider ${isLive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
                     ${isLive ? 'Available' : 'Coming Soon'}
                   </span>
                 </div>
                 <div class="flex items-baseline justify-between gap-2">
-                  <h3 class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">${s.name}</h3>
+                  <h3 class="font-display text-2xl sm:text-3xl font-bold text-[#13223b] leading-tight">${s.name}</h3>
                   <span dir="rtl" lang="ar" class="font-arabic text-xl" style="color:${s.accent}">${s.nameAr}</span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">${s.tagline}</p>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${s.tagline}</p>
 
                 ${isLive ? `
-                  <div class="mt-4 pt-3 border-t border-white/10 space-y-2">
-                    <div class="flex items-center justify-between text-[11px] text-slate-300">
+                  <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+                    <div class="flex items-center justify-between text-[11px] text-slate-600">
                       <span>${liveChCount} interactive chapter · ${s.chapters.length} total</span>
-                      <span class="text-amber-300 font-semibold">${pct}% explored</span>
+                      <span class="text-[#123c8c] font-semibold">${pct}% explored</span>
                     </div>
-                    <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
-                      <div class="h-full bg-gradient-to-r from-amber-500 to-sky-400 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                    <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full bg-gradient-to-r from-[#123c8c] to-[#b88e28] rounded-full transition-all duration-500" style="width:${pct}%"></div>
                     </div>
                   </div>
                 ` : `
-                  <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                  <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
                     <span>Template Slot</span>
-                    <span>${s.code}</span>
+                    <span class="font-medium">${s.code}</span>
                   </div>
                 `}
               </button>
@@ -436,51 +437,52 @@ function renderSubject(subj) {
 
   stage.innerHTML = `
     <section class="station-enter space-y-6 max-w-5xl mx-auto">
-      <div class="glass rounded-3xl p-6 sm:p-8 border border-amber-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-lg shadow-blue-950/[0.04] flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#123c8c] to-[#b88e28]"></div>
         <div class="space-y-1.5">
-          <div class="text-[11px] uppercase tracking-widest text-amber-300 font-semibold">Subject · ${subj.code}</div>
+          <div class="text-[11px] uppercase tracking-widest text-[#123c8c] font-semibold">Subject · ${subj.code}</div>
           <div class="flex flex-wrap items-baseline gap-3">
             <h1 class="font-display text-4xl sm:text-5xl font-bold gold-gradient-text leading-none">${subj.name}</h1>
-            <span dir="rtl" lang="ar" class="font-arabic text-2xl sm:text-3xl text-amber-200/90">${subj.nameAr}</span>
+            <span dir="rtl" lang="ar" class="font-arabic text-2xl sm:text-3xl text-[#b88e28]">${subj.nameAr}</span>
           </div>
-          <p class="text-sm text-slate-300 max-w-2xl leading-relaxed">${subj.description}</p>
+          <p class="text-sm text-slate-600 max-w-2xl leading-relaxed">${subj.description}</p>
         </div>
-        <div class="glass rounded-2xl px-4 py-3 text-center shrink-0 min-w-[120px]">
-          <div class="text-2xl font-bold text-amber-200">${pct}%</div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-400">Ch. 1 Progress</div>
+        <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl px-4 py-3 text-center shrink-0 min-w-[122px]">
+          <div class="text-2xl font-bold text-[#123c8c]">${pct}%</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Ch. 1 Progress</div>
         </div>
       </div>
 
       <div class="space-y-3">
         <div class="flex items-center justify-between px-1">
-          <h2 class="font-display text-2xl font-semibold text-white">Chapters</h2>
-          <span class="text-xs text-slate-400">${subj.chapters.length} modules</span>
+          <h2 class="font-display text-2xl font-bold text-[#13223b]">Chapters</h2>
+          <span class="text-xs text-slate-500">${subj.chapters.length} modules</span>
         </div>
 
         <div class="space-y-3">
           ${subj.chapters.map(ch => {
             const isLive = ch.status === 'available';
             return `
-              <button data-ch="${ch.id}" class="ch-btn chapter-card w-full text-left glass rounded-2xl p-5 sm:p-6 border ${isLive ? 'border-amber-400/40 hover:border-amber-300' : 'border-white/10 opacity-75'} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <button data-ch="${ch.id}" class="ch-btn chapter-card w-full text-left bg-white rounded-2xl p-5 sm:p-6 border ${isLive ? 'border-blue-200 hover:border-[#123c8c]' : 'border-slate-200/80 opacity-80'} shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-start gap-4 min-w-0">
-                  <div class="w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center font-display text-xl font-bold border ${isLive ? 'bg-amber-400/20 border-amber-400/45 text-amber-200' : 'bg-white/5 border-white/15 text-slate-400'}">
+                  <div class="w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center font-display text-xl font-bold border ${isLive ? 'bg-[#123c8c] border-[#123c8c] text-white' : 'bg-slate-100 border-slate-200 text-slate-500'}">
                     ${ch.num}
                   </div>
                   <div class="min-w-0 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="font-display text-2xl font-bold text-white leading-tight">${ch.title}</h3>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${isLive ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/30' : 'bg-white/5 text-slate-400 border border-white/10'}">
+                      <h3 class="font-display text-2xl font-bold text-[#13223b] leading-tight">${ch.title}</h3>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${isLive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
                         ${isLive ? 'Interactive' : 'Coming Soon'}
                       </span>
                     </div>
-                    <div class="text-xs sm:text-sm text-sky-200/90">${ch.subtitle}</div>
-                    <p class="text-xs text-slate-400 leading-relaxed max-w-2xl">${ch.description}</p>
-                    <div class="text-[11px] text-slate-500 pt-0.5">${ch.meta} · ${ch.itemsLabel}</div>
+                    <div class="text-xs sm:text-sm text-[#123c8c] font-medium">${ch.subtitle}</div>
+                    <p class="text-xs text-slate-600 leading-relaxed max-w-2xl">${ch.description}</p>
+                    <div class="text-[11px] text-slate-400 pt-0.5">${ch.meta} · ${ch.itemsLabel}</div>
                   </div>
                 </div>
                 <div class="shrink-0">
-                  ${isLive ? `<span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-300 text-slate-950 font-semibold text-xs sm:text-sm shadow-lg shadow-amber-500/20">Open Chapter →</span>`
-                    : `<span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400">Planned</span>`}
+                  ${isLive ? `<span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#123c8c] hover:bg-[#0e3070] text-white font-semibold text-xs sm:text-sm shadow-sm transition">Open Chapter →</span>`
+                    : `<span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-500">Planned</span>`}
                 </div>
               </button>
             `;
@@ -533,9 +535,9 @@ function renderChrome() {
     return `
       <button data-idx="${i}" title="${s.num === 0 ? 'Prologue' : 'Hadīth ' + s.num + ': ' + s.title}"
         class="scrubber-dot shrink-0 h-6 sm:h-7 rounded-full transition-all flex items-center justify-center text-[10px] font-semibold px-1.5 sm:px-2
-        ${active ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/30 scale-105' :
-          (seen ? 'bg-amber-400/20 text-amber-200 border border-amber-400/35 hover:bg-amber-400/30' :
-           'bg-white/5 text-slate-400 border border-white/10 hover:bg-white/15')}">
+        ${active ? 'bg-[#123c8c] text-white shadow-md scale-105' :
+          (seen ? 'bg-blue-50 text-[#123c8c] border border-blue-200 hover:bg-blue-100' :
+           'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200')}">
         ${i === 0 ? '★' : i}
       </button>`;
   }).join('');
@@ -578,7 +580,7 @@ function renderPrologue() {
             <button id="btn-begin" class="px-7 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-300 text-slate-950 font-semibold text-sm sm:text-base shadow-xl shadow-amber-500/25 hover:brightness-110 transition">
               Begin the Journey →
             </button>
-            <button id="btn-open-map-hero" class="px-5 py-3 rounded-2xl glass hover:bg-white/10 text-slate-200 font-medium text-sm border border-white/20 transition">
+            <button id="btn-open-map-hero" class="px-5 py-3 rounded-2xl bg-white/95 hover:bg-white text-[#123c8c] font-semibold text-sm border border-white shadow-sm transition">
               Explore All 13 Hadīths
             </button>
           </div>
@@ -587,13 +589,13 @@ function renderPrologue() {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         ${STATIONS.slice(1).map(s => `
-          <button data-jump="${s.num}" class="jump-card text-left glass rounded-2xl p-4 hover:border-amber-400/50 hover:bg-white/[0.06] transition group">
+          <button data-jump="${s.num}" class="jump-card text-left bg-white rounded-2xl p-4 border border-slate-200 hover:border-[#123c8c] hover:shadow-md transition group">
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <span class="text-[11px] uppercase tracking-wider font-semibold" style="color:${s.accent}">Hadīth ${s.num}</span>
               <span class="text-[10px] text-slate-400">${s.pages}</span>
             </div>
-            <div class="font-display text-xl font-bold text-slate-100 group-hover:text-amber-200 transition">${s.title}</div>
-            <div class="text-xs text-slate-400 mt-1 leading-relaxed">${s.subtitle}</div>
+            <div class="font-display text-xl font-bold text-[#13223b] group-hover:text-[#123c8c] transition">${s.title}</div>
+            <div class="text-xs text-slate-500 mt-1 leading-relaxed">${s.subtitle}</div>
           </button>
         `).join('')}
       </div>
@@ -618,71 +620,71 @@ function renderHadithStation(station) {
             <span class="text-slate-600">•</span>
             <span class="text-slate-400">${station.pages}</span>
           </div>
-          <h1 class="font-display text-3xl sm:text-5xl font-bold text-white leading-tight">${station.title}</h1>
-          <p class="text-sm sm:text-base text-slate-300 mt-1">${station.subtitle}</p>
+          <h1 class="font-display text-3xl sm:text-5xl font-bold text-[#13223b] leading-tight">${station.title}</h1>
+          <p class="text-sm sm:text-base text-slate-600 mt-1">${station.subtitle}</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-slate-300">
-            Stop <strong class="text-amber-300">${station.num}</strong> of 13
+          <span class="px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-xs text-[#123c8c] font-medium">
+            Stop <strong class="text-[#123c8c]">${station.num}</strong> of 13
           </span>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-7 space-y-3">
-          <div class="glass rounded-3xl overflow-hidden border border-amber-400/25 shadow-2xl">
+          <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-lg shadow-blue-950/[0.06]">
             <div class="relative w-full h-[330px] sm:h-[410px] bg-[#04091a]">
               <canvas id="sim-canvas" class="w-full h-full block"></canvas>
               <div id="sim-overlay" class="absolute top-3 left-3 right-3 flex items-start justify-between pointer-events-none"></div>
             </div>
-            <div id="sim-controls" class="p-4 border-t border-white/10 bg-[#060c1f]/90 space-y-3"></div>
+            <div id="sim-controls" class="p-4 border-t border-slate-200 bg-slate-50 space-y-3"></div>
           </div>
-          <div id="sim-extra" class="hidden glass rounded-2xl p-4"></div>
+          <div id="sim-extra" class="hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"></div>
         </div>
 
         <div class="lg:col-span-5 space-y-4">
-          <div class="glass rounded-2xl p-5 space-y-3 border-l-4" style="border-left-color:${station.accent}">
+          <div class="bg-white rounded-2xl p-5 space-y-3 border border-slate-200 shadow-sm border-l-4" style="border-left-color:${station.accent}">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-amber-300">Prophetic Narration</span>
-                ${station.grading ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-200 border border-emerald-400/25">${station.grading}</span>` : ''}
+                <span class="text-[11px] uppercase tracking-wider font-semibold text-[#123c8c]">Prophetic Narration</span>
+                ${station.grading ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">${station.grading}</span>` : ''}
               </div>
-              <div class="flex items-center gap-1 bg-white/5 rounded-lg p-0.5 border border-white/10" id="hadith-lang-toggle">
-                <button data-lang="both" class="lang-btn px-2 py-0.5 rounded text-[10px] font-medium transition ${state.hadithLang==='both'?'bg-amber-400 text-slate-950':'text-slate-300 hover:text-white'}">Both</button>
-                <button data-lang="ar" class="lang-btn px-2 py-0.5 rounded text-[10px] font-medium transition ${state.hadithLang==='ar'?'bg-amber-400 text-slate-950':'text-slate-300 hover:text-white'}">عربي</button>
-                <button data-lang="en" class="lang-btn px-2 py-0.5 rounded text-[10px] font-medium transition ${state.hadithLang==='en'?'bg-amber-400 text-slate-950':'text-slate-300 hover:text-white'}">EN</button>
+              <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 border border-slate-200" id="hadith-lang-toggle">
+                <button data-lang="both" class="lang-btn px-2 py-0.5 rounded text-[10px] font-medium transition ${state.hadithLang==='both'?'bg-[#123c8c] text-white':'text-slate-600 hover:text-slate-900'}">Both</button>
+                <button data-lang="ar" class="lang-btn px-2 py-0.5 rounded text-[10px] font-medium transition ${state.hadithLang==='ar'?'bg-[#123c8c] text-white':'text-slate-600 hover:text-slate-900'}">عربي</button>
+                <button data-lang="en" class="lang-btn px-2 py-0.5 rounded text-[10px] font-medium transition ${state.hadithLang==='en'?'bg-[#123c8c] text-white':'text-slate-600 hover:text-slate-900'}">EN</button>
               </div>
             </div>
-            <div id="hadith-ar-block" class="${state.hadithLang==='en'?'hidden':''} rounded-xl bg-amber-400/[0.06] border border-amber-400/20 px-4 py-3">
-              <p dir="rtl" lang="ar" class="font-arabic text-xl sm:text-2xl text-amber-100 text-right">${station.hadithAr || ''}</p>
+            <div id="hadith-ar-block" class="${state.hadithLang==='en'?'hidden':''} rounded-xl bg-amber-50/70 border border-amber-200/80 px-4 py-3.5">
+              <p dir="rtl" lang="ar" class="font-arabic text-xl sm:text-2xl text-[#13223b] text-right">${station.hadithAr || ''}</p>
             </div>
-            <p id="hadith-en-block" class="${state.hadithLang==='ar'?'hidden':''} font-display text-lg sm:text-xl italic text-slate-100 leading-snug">${station.hadith}</p>
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-2 border-t border-white/10">
-              <span>Narrator: <strong class="text-slate-200 font-medium">${station.narrator}</strong></span>
+            <p id="hadith-en-block" class="${state.hadithLang==='ar'?'hidden':''} font-display text-lg sm:text-xl italic text-slate-800 leading-snug">${station.hadith}</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+              <span>Narrator: <strong class="text-slate-800 font-medium">${station.narrator}</strong></span>
               <span>${station.source}</span>
             </div>
           </div>
 
           <div class="glass rounded-2xl p-4 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] uppercase tracking-wider text-sky-300 font-semibold">Companion Verse / Theme</span>
+              <span class="text-[11px] uppercase tracking-wider text-[#123c8c] font-semibold">Companion Verse / Theme</span>
               <span class="text-[11px] text-slate-400">${station.verseRef}</span>
             </div>
-            <p class="text-sm text-sky-100/90 italic leading-relaxed">${station.verse}</p>
+            <p class="text-sm text-slate-700 italic leading-relaxed">${station.verse}</p>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
             ${station.metrics.map(m => `
               <div class="glass rounded-xl p-3">
                 <div class="text-[10px] uppercase tracking-wider text-slate-400">${m.label}</div>
-                <div class="text-sm sm:text-base font-semibold text-white mt-0.5">${m.value}</div>
+                <div class="text-sm sm:text-base font-semibold text-[#13223b] mt-0.5">${m.value}</div>
               </div>
             `).join('')}
           </div>
 
           <div class="glass rounded-2xl p-4 space-y-1.5">
-            <div class="text-[11px] uppercase tracking-wider text-amber-300/80 font-semibold">Author’s Scientific Context</div>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${station.insight}</p>
+            <div class="text-[11px] uppercase tracking-wider text-amber-800 font-semibold">Author’s Scientific Context</div>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${station.insight}</p>
           </div>
         </div>
       </div>
@@ -697,7 +699,7 @@ function renderHadithStation(station) {
       if (arEl) arEl.classList.toggle('hidden', state.hadithLang === 'en');
       if (enEl) enEl.classList.toggle('hidden', state.hadithLang === 'ar');
       stage.querySelectorAll('#hadith-lang-toggle .lang-btn').forEach(b => {
-        b.className = `lang-btn px-2 py-0.5 rounded text-[10px] font-medium transition ${b.dataset.lang===state.hadithLang?'bg-amber-400 text-slate-950':'text-slate-300 hover:text-white'}`;
+        b.className = `lang-btn px-2 py-0.5 rounded text-[10px] font-medium transition ${b.dataset.lang===state.hadithLang?'bg-[#123c8c] text-white':'text-slate-600 hover:text-slate-900'}`;
       });
     });
   });
@@ -735,12 +737,12 @@ function openMapModal() {
     const seen = state.visited.has(s.num);
     const cur = state.currentIndex === s.num;
     return `
-      <button data-m="${s.num}" class="text-left p-3.5 rounded-xl border transition ${cur ? 'bg-amber-400/20 border-amber-400' : (seen ? 'bg-white/[0.06] border-amber-400/35 hover:bg-white/10' : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.07]')}">
+      <button data-m="${s.num}" class="text-left p-3.5 rounded-xl border transition ${cur ? 'bg-blue-50 border-[#123c8c]' : (seen ? 'bg-amber-50/40 border-amber-200 hover:bg-amber-50' : 'bg-slate-50 border-slate-200 hover:bg-slate-100')}">
         <div class="flex items-center justify-between text-[10px] uppercase tracking-wider mb-1">
           <span style="color:${s.accent}" class="font-semibold">Hadīth ${s.num}</span>
           <span class="text-slate-400">${cur ? '● Current' : (seen ? '✓ Explored' : s.pages)}</span>
         </div>
-        <div class="font-display text-lg font-bold text-white leading-snug">${s.title}</div>
+        <div class="font-display text-lg font-bold text-[#13223b] leading-snug">${s.title}</div>
       </button>`;
   }).join('');
   grid.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
@@ -757,7 +759,7 @@ function stopAutoTour() {
   const txt = document.getElementById('autotour-text');
   const dot = document.getElementById('autotour-dot');
   if (txt) txt.textContent = 'Auto-Tour';
-  if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400';
+  if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-[#123c8c]';
 }
 
 function toggleAutoTour() {
