@@ -1,6 +1,7 @@
 // =========================================================================
 // DH GUIDE — THE DIVINE REALITY (INTERACTIVE LEARNING ENGINE)
-// ELI10 storyboards + 16 touch-first visual labs, one per chapter.
+// VISUAL-FIRST: animated lab on top, one ELI10 line, tap-open steps.
+// 16 touch-first visual labs, one per chapter.
 // Original summaries of Hamza Andreas Tzortzis, "The Divine Reality" (2016).
 // =========================================================================
 const divineState = {
@@ -71,103 +72,83 @@ function toggleDivineMastered(chapterNum) {
   if (data && state.view === 'divine') renderDivineChapter(data);
 }
 
+function divineRing(prog, size) {
+  const r = 34, c = 2 * Math.PI * r;
+  const off = c - (prog.pct / 100) * c;
+  return `
+    <div class="relative shrink-0" style="width:${size}px;height:${size}px">
+      <svg class="divine-ring" width="${size}" height="${size}" viewBox="0 0 84 84">
+        <circle cx="42" cy="42" r="${r}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="8"/>
+        <circle cx="42" cy="42" r="${r}" fill="none" stroke="#d9b44a" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+      </svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center">
+        <span class="text-xl font-bold leading-none">${prog.count}/${prog.total}</span>
+        <span class="text-[9px] uppercase tracking-widest text-blue-100 mt-1">mastered</span>
+      </div>
+    </div>`;
+}
+
 function renderDivineSubjectPage(subj) {
   const stage = document.getElementById('stage');
   const prog = getDivineProgress();
+  const next = DIVINE_CHAPTERS.find(c => !divineState.done.has(c.chapter)) || DIVINE_CHAPTERS[0];
 
   stage.innerHTML = `
-    <section class="station-enter space-y-6 max-w-5xl mx-auto">
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-lg shadow-blue-950/[0.04] relative overflow-hidden">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#123c8c] via-emerald-500 to-[#b88e28]"></div>
-        <div class="absolute -top-20 -right-16 w-64 h-64 rounded-full bg-amber-100/70 blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div class="space-y-2">
-            <div class="text-[11px] uppercase tracking-widest text-[#123c8c] font-semibold">Subject · ${subj.code} · Hamza Andreas Tzortzis</div>
-            <div class="flex flex-wrap items-baseline gap-3">
-              <h1 class="font-display text-3xl sm:text-5xl font-bold gold-gradient-text leading-tight">${subj.name}</h1>
-              <span dir="rtl" lang="ar" class="font-arabic text-2xl text-[#b88e28]">${subj.nameAr}</span>
-            </div>
-            <p class="text-sm text-slate-600 max-w-2xl leading-relaxed">${subj.description}</p>
-            <div class="flex flex-wrap gap-2 pt-1 text-[11px] text-slate-500">
-              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">16 Chapters · 4 Parts</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Explain Like I’m 10</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800">16 Interactive Visual Labs</span>
-            </div>
+    <section class="station-enter space-y-5 max-w-5xl mx-auto">
+      <div class="divine-hero p-6 sm:p-9">
+        <div class="relative z-10 flex items-center justify-between gap-4">
+          <div class="space-y-2 min-w-0">
+            <div class="text-[10px] uppercase tracking-[0.22em] font-bold text-amber-300">Subject ${subj.code} · Tzortzis</div>
+            <h1 class="font-display text-4xl sm:text-6xl font-bold leading-[0.95]">The Divine<br/><span class="divine-mirage-word text-amber-300">Reality</span></h1>
+            <div dir="rtl" lang="ar" class="font-arabic text-2xl text-amber-200 text-left">${subj.nameAr}</div>
+            <p class="text-sm text-blue-100">Mirage → reality. See it. Touch it. Get it.</p>
+            <button id="divine-start-btn" class="mt-1 px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-95 transition text-[#13223b] text-sm font-bold shadow-lg min-h-[48px]">
+              ${prog.count ? `Continue · Chapter ${next.chapter}` : 'Start the journey'} →
+            </button>
           </div>
-          <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl px-5 py-3.5 text-center shrink-0 min-w-[140px]">
-            <div class="text-2xl font-bold text-[#123c8c]">${prog.count}/${prog.total}</div>
-            <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Chapters Mastered</div>
-            <div class="mt-2 h-1.5 rounded-full bg-white overflow-hidden border border-blue-100">
-              <div class="h-full bg-gradient-to-r from-[#123c8c] to-[#b88e28] rounded-full transition-all" style="width:${prog.pct}%"></div>
-            </div>
-            <div class="text-[11px] text-slate-500 mt-1.5">${prog.pct}% of the journey</div>
-          </div>
+          ${divineRing(prog, 104)}
+        </div>
+        <div class="relative z-10 flex gap-1.5 mt-6" aria-hidden="true">
+          ${DIVINE_CHAPTERS.map(c => `<span class="h-1.5 flex-1 rounded-full ${divineState.done.has(c.chapter) ? 'bg-amber-300' : 'bg-white/25'}"></span>`).join('')}
         </div>
       </div>
 
-      <div class="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-[#123c8c] to-[#0c2963] text-white shadow-md relative overflow-hidden">
-        <div class="absolute -right-8 -top-10 text-[120px] leading-none opacity-10 select-none">🏜️</div>
-        <div class="relative z-10 space-y-2 max-w-3xl">
-          <div class="text-[10px] uppercase tracking-widest font-bold text-amber-300">Preface · My Journey — start here</div>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold leading-tight">A boy who asked big questions, and a mirage that looked real</h2>
-          <p class="text-sm text-blue-100 leading-relaxed">
-            Tzortzis grew up in London in a Greek family, surrounded by his father’s books and big questions about existence.
-            His search led him to Islam — and to the claim at the heart of this book: atheism is an <strong class="text-white">intellectual mirage</strong>,
-            impressive from a distance, dissolving when you walk closer with reason and an open heart.
-            Tap Chapter 1 and walk the journey step by step.
-          </p>
-          <button id="divine-start-btn" class="mt-1 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#13223b] text-sm font-bold shadow-sm transition">
-            Begin Chapter 1 →
-          </button>
-        </div>
-      </div>
+      ${DIVINE_PARTS.map(part => {
+        const chapters = DIVINE_CHAPTERS.filter(c => c.part === part.id);
+        const partDone = chapters.filter(c => divineState.done.has(c.chapter)).length;
+        return `
+        <div class="rounded-[28px] bg-white border border-slate-200/90 shadow-sm p-4 sm:p-6">
+          <div class="flex items-center justify-between gap-3 px-1 pb-3">
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#13223b] leading-none">
+              <span aria-hidden="true">${part.icon}</span> ${part.title}
+            </h2>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full text-white shrink-0" style="background:${part.color}">${partDone}/${chapters.length}</span>
+          </div>
+          <p class="text-xs text-slate-500 px-1 pb-4">${part.blurb}</p>
+          <div class="divine-path grid grid-cols-1 sm:grid-cols-2 gap-3" style="--divine-part:${part.color}">
+            ${chapters.map((c, i) => {
+              const done = divineState.done.has(c.chapter);
+              return `
+              <button data-divine-chapter="${c.chapter}" style="--i:${i}"
+                class="divine-node text-left rounded-3xl border p-4 pl-[76px] sm:pl-4 min-h-[104px] hover:shadow-lg ${done ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50/80 border-slate-200 hover:bg-white'}">
+                <span class="absolute left-3 sm:left-auto sm:right-4 top-4 w-11 h-11 rounded-2xl flex items-center justify-center text-[22px] shadow-sm border ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-200'}">${done ? '✓' : c.emoji}</span>
+                <span class="text-[10px] font-bold uppercase tracking-widest" style="color:${c.accent}">Chapter ${c.chapter}</span>
+                <span class="block font-display text-[22px] font-bold text-[#13223b] leading-tight mt-0.5">${c.title}</span>
+                <span class="block text-xs text-slate-500 mt-1 leading-snug">${c.bigQuestion}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('')}
 
-      <div class="space-y-5">
-        ${DIVINE_PARTS.map(part => {
-          const chapters = DIVINE_CHAPTERS.filter(c => c.part === part.id);
-          const partDone = chapters.filter(c => divineState.done.has(c.chapter)).length;
-          return `
-            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm space-y-4">
-              <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
-                <div class="space-y-1">
-                  <div class="flex items-center gap-2.5">
-                    <span class="w-3 h-3 rounded-full shrink-0" style="background:${part.color}"></span>
-                    <h2 class="font-display text-2xl font-bold text-[#13223b] leading-tight">${part.title}</h2>
-                  </div>
-                  <p class="text-xs sm:text-sm text-slate-500 max-w-2xl">${part.blurb}</p>
-                </div>
-                <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-600 shrink-0">${partDone} / ${chapters.length} mastered</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${chapters.map(c => {
-                  const done = divineState.done.has(c.chapter);
-                  return `
-                    <button data-divine-chapter="${c.chapter}" class="divine-chapter-card text-left rounded-2xl p-4 border transition hover:shadow-md min-h-[118px] ${done ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-400' : 'bg-slate-50/70 border-slate-200 hover:bg-white hover:border-[#123c8c]'}">
-                      <div class="flex items-center justify-between gap-2 mb-1.5">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full text-white" style="background:${c.accent}">Chapter ${c.chapter}</span>
-                        <span class="text-[11px] font-medium ${done ? 'text-emerald-700' : 'text-slate-400'}">${done ? '✓ Mastered' : 'Open →'}</span>
-                      </div>
-                      <div class="font-display text-xl font-bold text-[#13223b] leading-snug">${c.emoji} ${c.title}</div>
-                      <div class="text-xs text-slate-500 mt-1 leading-relaxed">${c.bigQuestion}</div>
-                      <div class="text-[10px] text-slate-400 mt-2">${c.ref}</div>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-
-      <p class="text-center text-[11px] text-slate-400 px-4">
-        Study summaries are paraphrased in simple words for learning. For the full arguments, references and responses to objections, read the book itself.
+      <p class="text-center text-[11px] text-slate-400 px-4 pb-2">
+        Short paraphrases from the reference book. Each chapter shows its book pages — check the source yourself.
       </p>
-    </section>
-  `;
+    </section>`;
 
-  const startBtn = document.getElementById('divine-start-btn');
-  if (startBtn) startBtn.addEventListener('click', () => openDivineChapter(1));
-  stage.querySelectorAll('.divine-chapter-card').forEach(btn => {
+  document.getElementById('divine-start-btn').addEventListener('click', () => openDivineChapter(next.chapter));
+  stage.querySelectorAll('[data-divine-chapter]').forEach(btn => {
     btn.addEventListener('click', () => openDivineChapter(Number(btn.dataset.divineChapter)));
   });
 }
@@ -181,157 +162,131 @@ function renderDivineChapter(data) {
   const nextN = data.chapter < DIVINE_CHAPTERS.length ? data.chapter + 1 : null;
 
   stage.innerHTML = `
-    <section class="station-enter space-y-5 max-w-5xl mx-auto">
-      <div class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/90 shadow-md shadow-blue-950/[0.04] relative overflow-hidden">
-        <div class="absolute top-0 left-0 right-0 h-1" style="background:linear-gradient(90deg, ${data.accent}, #b88e28)"></div>
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="space-y-1.5">
-            <div class="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest font-semibold" style="color:${data.accent}">
-              <span>${part ? part.title : ''}</span>
-              <span class="text-slate-300">•</span>
-              <span>Chapter ${data.chapter} of 16</span>
-              <span class="text-slate-300">•</span>
-              <span class="text-slate-500 normal-case tracking-normal">${data.ref}</span>
-            </div>
-            <h1 class="font-display text-3xl sm:text-5xl font-bold text-[#13223b] leading-tight">${data.emoji} ${data.title}</h1>
-            <p class="text-sm sm:text-base text-slate-500">${data.subtitle}</p>
+    <section class="station-enter space-y-4 max-w-5xl mx-auto">
+      <div class="flex items-end justify-between gap-3 px-1">
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase tracking-[0.2em] font-bold" style="color:${data.accent}">
+            ${part ? part.title : ''} · ${data.chapter}/16
           </div>
-          <button id="divine-toggle-done" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition border shrink-0 min-h-[44px] ${isDone ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white hover:bg-blue-50 text-[#123c8c] border-blue-200'}">
-            ${isDone ? '✓ Mastered' : 'Mark Mastered'}
-          </button>
+          <h1 class="font-display text-4xl sm:text-5xl font-bold text-[#13223b] leading-[0.95] mt-1">${data.emoji} ${data.title}</h1>
+          <div class="text-[11px] text-slate-400 mt-1.5">📖 ${data.ref} · Hamza Andreas Tzortzis</div>
         </div>
-        <div class="mt-4 rounded-2xl bg-blue-50/80 border border-blue-200/80 p-4">
-          <div class="text-[10px] uppercase tracking-widest font-bold text-[#123c8c]">The Big Question</div>
-          <p class="font-display text-xl sm:text-2xl font-bold text-[#13223b] leading-snug mt-1">${data.bigQuestion}</p>
+        <button id="divine-toggle-done" class="px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold transition border shrink-0 min-h-[48px] active:scale-95 ${isDone ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-[#123c8c] border-blue-200'}">
+          ${isDone ? '✓ Mastered' : 'Mark mastered'}
+        </button>
+      </div>
+
+      <div class="divine-stage p-4 sm:p-6" style="--divine-glow:${data.accent}2e">
+        <div class="relative z-10 flex items-center justify-between gap-3 pb-3">
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#13223b] leading-none" id="divine-lab-title">See it</h2>
+          <span class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#123c8c] text-white shrink-0">👆 ${data.instruction}</span>
+        </div>
+        <div id="divine-visual-mount" class="divine-lab-enter relative z-10 space-y-4"></div>
+      </div>
+
+      <div class="rounded-[28px] bg-[#0c2963] text-white p-5 sm:p-7 shadow-md relative overflow-hidden">
+        <div class="absolute -right-6 -top-8 text-[110px] leading-none opacity-10 select-none" aria-hidden="true">${data.emoji}</div>
+        <div class="relative z-10 space-y-2 max-w-2xl">
+          <div class="text-[10px] uppercase tracking-[0.22em] font-bold text-amber-300">Big question</div>
+          <p class="font-display text-3xl sm:text-4xl font-bold leading-tight">${data.bigQuestion}</p>
+          <p class="text-base sm:text-lg text-blue-100 leading-snug">${data.eli10}</p>
+          <button id="divine-picture-btn" class="mt-1 text-xs font-bold px-3.5 py-2.5 rounded-full bg-white/10 border border-white/25 hover:bg-white/20 active:scale-95 transition min-h-[44px]">🖼️ Picture it</button>
+          <p id="divine-picture" class="hidden text-sm text-amber-100 leading-snug pt-1">${data.picture}</p>
         </div>
       </div>
 
-      <section class="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-amber-50/90 via-white to-blue-50/70 border border-amber-200/90 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-3">
-            <span class="w-11 h-11 rounded-2xl bg-white border border-amber-200 shadow-sm flex items-center justify-center text-2xl">${data.emoji}</span>
-            <div>
-              <div class="text-[10px] uppercase tracking-widest font-bold text-amber-800">Explain Like I’m 10</div>
-              <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#13223b] leading-none">See it once, understand it</h2>
-            </div>
-          </div>
-          <button id="divine-btn-cheat" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-[#123c8c] hover:bg-[#0e3070] text-white shadow-sm transition min-h-[44px]">
-            Reveal 1-Line Memory Cheat
-          </button>
-        </div>
-        <p class="text-sm sm:text-base text-slate-700 leading-relaxed bg-white/90 border border-slate-200/80 rounded-2xl p-4">${data.eli10}</p>
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
-          <div class="md:col-span-7 p-4 rounded-2xl bg-white/95 border border-blue-200/80 text-xs sm:text-sm text-slate-700">
-            <strong class="text-[#123c8c]">${data.analogyTitle}:</strong> ${data.analogy}
-          </div>
-          <button id="divine-cheat-box" class="md:col-span-5 p-4 rounded-2xl bg-gradient-to-br from-[#123c8c] to-[#0c2963] text-white text-xs sm:text-sm flex items-center justify-center text-center font-medium cursor-pointer hover:brightness-110 transition shadow-sm min-h-[72px]">
-            <span id="divine-cheat-text">Tap to reveal the 1-line memory cheat!</span>
-          </button>
-        </div>
-      </section>
-
-      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm space-y-4">
-        <div>
-          <div class="text-[11px] uppercase tracking-widest font-semibold text-[#123c8c]">The Argument Staircase</div>
-          <h2 class="font-display text-2xl font-bold text-[#13223b]">Climb it step by step</h2>
-        </div>
-        <div class="space-y-2.5">
-          ${data.steps.map((step, idx) => `
-            <div class="flex gap-3 items-start rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5" style="margin-left:${Math.min(idx * 14, 42)}px">
-              <span class="w-8 h-8 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0 shadow-sm" style="background:${data.accent}">${idx + 1}</span>
-              <p class="text-sm text-slate-700 leading-relaxed pt-1">${step}</p>
-            </div>
-          `).join('')}
-        </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        ${data.steps.map((step, idx) => `
+          <button class="divine-step text-left rounded-3xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md min-h-[92px]" data-step="${idx}">
+            <span class="w-9 h-9 rounded-full text-white text-sm font-bold flex items-center justify-center shadow-sm" style="background:${data.accent}">${idx + 1}</span>
+            <span class="block font-display text-xl font-bold text-[#13223b] leading-tight mt-2">${step[0]}</span>
+            <span class="divine-step-detail"><span class="block text-sm text-slate-600 leading-snug pt-1.5">${step[1]}</span></span>
+            <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-2 divine-step-hint">Tap to open</span>
+          </button>`).join('')}
       </div>
 
-      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-md shadow-blue-950/[0.04] space-y-4">
-        <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <div>
-            <div class="text-[11px] uppercase tracking-widest font-semibold text-[#123c8c]">Interactive Visual Lab</div>
-            <h2 class="font-display text-2xl font-bold text-[#13223b]" id="divine-lab-title">Touch &amp; See How It Works</h2>
-          </div>
-          <span class="text-xs px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#123c8c] font-medium shrink-0">Touch it</span>
+      <div class="rounded-[28px] bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap gap-2">
+          ${data.terms.map((item, i) => `
+            <button class="divine-chip px-4 py-2.5 rounded-full border border-blue-200 bg-blue-50 text-sm font-bold text-[#123c8c] min-h-[44px] active:scale-95" data-term="${i}">${item.term}</button>`).join('')}
+          <button id="divine-cheat-chip" class="px-4 py-2.5 rounded-full border border-amber-300 bg-amber-50 text-sm font-bold text-amber-900 min-h-[44px] active:scale-95">⚡ 1-line cheat</button>
         </div>
-        <div id="divine-visual-mount" class="space-y-4"></div>
+        <p id="divine-chip-panel" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-sm text-slate-700 leading-snug"></p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-8 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm space-y-3">
-          <div class="text-[11px] uppercase tracking-widest font-semibold text-[#123c8c]">Simple Key Terms</div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            ${data.terms.map(item => `
-              <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1">
-                <div class="text-sm font-bold text-[#13223b]">${item.term}</div>
-                <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">${item.def}</p>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-        <div class="lg:col-span-4 bg-gradient-to-br from-[#123c8c] to-[#0c2963] rounded-3xl p-5 sm:p-6 text-white shadow-md flex flex-col justify-between gap-4">
-          <div class="space-y-2">
-            <div class="text-[10px] uppercase tracking-widest font-semibold text-amber-300">★ Heart Takeaway</div>
-            <p class="font-display text-2xl leading-snug text-white">${data.takeaway}</p>
-          </div>
-          <div class="pt-3 border-t border-white/15 text-[11px] text-blue-100 flex items-center justify-between">
-            <span>Journey Mastery</span>
-            <span class="font-semibold text-amber-300">${prog.count} / ${prog.total} Chapters</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm space-y-4">
-        <div>
-          <div class="text-[11px] uppercase tracking-widest font-semibold text-emerald-700">10-Second Memory Check</div>
-          <h3 class="font-display text-2xl font-bold text-[#13223b]">Did It Click?</h3>
-        </div>
-        <p class="text-sm sm:text-base font-medium text-slate-800">${data.quiz.q}</p>
-        <div id="divine-quiz-options" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class="rounded-[28px] bg-white border border-slate-200/90 shadow-sm p-4 sm:p-6 space-y-3">
+        <div class="text-[10px] uppercase tracking-[0.22em] font-bold text-emerald-700">Did it click?</div>
+        <p class="font-display text-2xl font-bold text-[#13223b] leading-tight">${data.quiz.q}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           ${data.quiz.options.map((opt, idx) => `
-            <button data-opt="${idx}" class="divine-quiz-opt text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-[#123c8c] text-xs sm:text-sm font-medium text-slate-700 transition min-h-[52px]">
+            <button data-opt="${idx}" class="divine-quiz-opt text-left px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:border-[#123c8c] text-sm font-semibold text-slate-700 min-h-[56px]">
               ${String.fromCharCode(65 + idx)}. ${opt}
-            </button>
-          `).join('')}
+            </button>`).join('')}
         </div>
-        <div id="divine-quiz-feedback" class="hidden rounded-2xl p-4 text-xs sm:text-sm leading-relaxed border"></div>
+        <div id="divine-quiz-feedback" class="hidden rounded-2xl p-4 text-sm leading-snug border"></div>
       </div>
 
-      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm flex flex-col gap-3">
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <div class="rounded-[28px] bg-white border border-slate-200 shadow-sm p-3 space-y-3">
+        <div class="divine-scrubber flex items-center gap-1.5 overflow-x-auto pb-1">
           ${DIVINE_CHAPTERS.map(c => {
             const active = c.chapter === data.chapter;
             const done = divineState.done.has(c.chapter);
-            return `<button data-jump-divine="${c.chapter}" class="divine-jump shrink-0 px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition border min-h-[36px] ${active ? 'bg-[#123c8c] text-white border-[#123c8c]' : (done ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100')}">Ch ${c.chapter}</button>`;
+            const p = DIVINE_PARTS.find(x => x.id === c.part);
+            return `<button data-jump-divine="${c.chapter}" title="Chapter ${c.chapter}: ${c.title}"
+              class="divine-jump shrink-0 w-11 h-11 rounded-full text-xs font-bold transition border active:scale-90"
+              style="${active ? `background:${p.color};color:#fff;border-color:${p.color}` : done ? 'background:#ecfdf5;color:#047857;border-color:#a7f3d0' : `background:#fff;color:${p.color};border-color:${p.color}55`}">${done && !active ? '✓' : c.chapter}</button>`;
           }).join('')}
         </div>
         <div class="flex items-center justify-between gap-2">
-          <button id="divine-prev-btn" ${prevN ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 transition min-h-[44px]">
-            ← ${prevN ? `Chapter ${prevN}` : 'Start'}
-          </button>
-          <button id="divine-all-btn" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs sm:text-sm font-semibold text-amber-900 transition min-h-[44px]">
-            All 16 Chapters
-          </button>
-          <button id="divine-next-btn" ${nextN ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl bg-[#123c8c] hover:bg-[#0e3070] disabled:opacity-40 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold text-white transition min-h-[44px]">
-            ${nextN ? `Chapter ${nextN}` : 'Done'} →
-          </button>
+          <button id="divine-prev-btn" ${prevN ? '' : 'disabled'} class="px-4 py-3 rounded-2xl bg-slate-100 disabled:opacity-40 border border-slate-200 text-sm font-bold text-slate-700 min-h-[48px] active:scale-95">← ${prevN || ''}</button>
+          <button id="divine-all-btn" class="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-sm font-bold text-amber-900 min-h-[48px] active:scale-95">🗺️ Journey map · ${prog.count}/16</button>
+          <button id="divine-next-btn" ${nextN ? '' : 'disabled'} class="px-5 py-3 rounded-2xl bg-[#123c8c] disabled:opacity-40 text-sm font-bold text-white min-h-[48px] active:scale-95">${nextN ? `Chapter ${nextN}` : 'Done'} →</button>
         </div>
       </div>
-    </section>
-  `;
+    </section>`;
 
-  let cheatOpen = false;
-  const toggleCheat = () => {
-    cheatOpen = !cheatOpen;
-    const ct = document.getElementById('divine-cheat-text');
-    const btn = document.getElementById('divine-btn-cheat');
-    if (ct) ct.textContent = cheatOpen ? data.cheat : 'Tap to reveal the 1-line memory cheat!';
-    if (btn) btn.textContent = cheatOpen ? 'Hide Memory Cheat' : 'Reveal 1-Line Memory Cheat';
-    if (cheatOpen && typeof playChime === 'function') playChime(659.25);
+  const picBtn = document.getElementById('divine-picture-btn');
+  picBtn.addEventListener('click', () => {
+    const pic = document.getElementById('divine-picture');
+    pic.classList.toggle('hidden');
+    picBtn.textContent = pic.classList.contains('hidden') ? '🖼️ Picture it' : '🖼️ Hide picture';
+  });
+
+  stage.querySelectorAll('.divine-step').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const wasOpen = btn.classList.contains('open');
+      stage.querySelectorAll('.divine-step').forEach(b => {
+        b.classList.remove('open');
+        b.querySelector('.divine-step-hint').textContent = 'Tap to open';
+      });
+      if (!wasOpen) {
+        btn.classList.add('open');
+        btn.querySelector('.divine-step-hint').textContent = 'Tap to close';
+        if (typeof playChime === 'function') playChime(440 + Number(btn.dataset.step) * 70);
+      }
+    });
+  });
+
+  const panel = document.getElementById('divine-chip-panel');
+  const showPanel = (html) => {
+    panel.innerHTML = html;
+    panel.classList.remove('hidden');
+    panel.classList.remove('divine-verdict');
+    void panel.offsetWidth;
+    panel.classList.add('divine-verdict');
   };
-  const cheatBtn = document.getElementById('divine-btn-cheat');
-  const cheatBox = document.getElementById('divine-cheat-box');
-  if (cheatBtn) cheatBtn.addEventListener('click', toggleCheat);
-  if (cheatBox) cheatBox.addEventListener('click', toggleCheat);
+  stage.querySelectorAll('.divine-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = data.terms[Number(btn.dataset.term)];
+      stage.querySelectorAll('.divine-chip').forEach(b => b.classList.remove('open'));
+      btn.classList.add('open');
+      showPanel(`<strong class="text-[#123c8c]">${item.term}:</strong> ${item.def}`);
+    });
+  });
+  document.getElementById('divine-cheat-chip').addEventListener('click', () => {
+    showPanel(`<strong class="text-amber-800">⚡ ${data.cheat}</strong>`);
+    if (typeof playChime === 'function') playChime(659.25);
+  });
 
   document.getElementById('divine-toggle-done').addEventListener('click', () => toggleDivineMastered(data.chapter));
   document.getElementById('divine-prev-btn').addEventListener('click', () => { if (prevN) openDivineChapter(prevN); });
@@ -340,6 +295,8 @@ function renderDivineChapter(data) {
   stage.querySelectorAll('.divine-jump').forEach(btn => {
     btn.addEventListener('click', () => openDivineChapter(Number(btn.dataset.jumpDivine)));
   });
+  const activeJump = stage.querySelector('.divine-jump[title^="Chapter ' + data.chapter + ':"]');
+  if (activeJump && activeJump.scrollIntoView) activeJump.scrollIntoView({ block: 'nearest', inline: 'center' });
 
   const fb = document.getElementById('divine-quiz-feedback');
   stage.querySelectorAll('.divine-quiz-opt').forEach(btn => {
@@ -347,22 +304,25 @@ function renderDivineChapter(data) {
       const picked = Number(btn.dataset.opt);
       const correct = data.quiz.answer;
       stage.querySelectorAll('.divine-quiz-opt').forEach((b, i) => {
-        b.classList.remove('bg-slate-50', 'border-slate-200', 'bg-emerald-50', 'border-emerald-400', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900', 'opacity-60');
+        b.classList.remove('bg-slate-50', 'border-slate-200', 'bg-emerald-50', 'border-emerald-400', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900', 'opacity-60', 'divine-shake', 'divine-celebrate');
         if (i === correct) b.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-900');
-        else if (i === picked) b.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+        else if (i === picked) b.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900', 'divine-shake');
         else b.classList.add('bg-slate-50', 'border-slate-200', 'opacity-60');
       });
-      fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
+      if (picked === correct) btn.classList.add('divine-celebrate');
+      fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900', 'divine-verdict');
+      void fb.offsetWidth;
+      fb.classList.add('divine-verdict');
       if (picked === correct) {
         fb.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
-        fb.innerHTML = `<strong>Spot on!</strong> ${data.quiz.explain}`;
+        fb.innerHTML = `<strong>🎉 Spot on!</strong> ${data.quiz.explain}`;
         if (!divineState.done.has(data.chapter)) {
           divineState.done.add(data.chapter);
           saveDivineDone();
           const doneBtn = document.getElementById('divine-toggle-done');
           if (doneBtn) {
             doneBtn.textContent = '✓ Mastered';
-            doneBtn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition border shrink-0 min-h-[44px] bg-emerald-600 text-white border-emerald-600';
+            doneBtn.className = 'px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold transition border shrink-0 min-h-[48px] active:scale-95 bg-emerald-600 text-white border-emerald-600 divine-celebrate';
           }
         }
         if (typeof playChime === 'function') playChime(587.33);
@@ -376,11 +336,12 @@ function renderDivineChapter(data) {
   mountDivineVisual(data.visualType, document.getElementById('divine-visual-mount'), document.getElementById('divine-lab-title'));
 }
 
+
 // =========================================================================
 // 16 INTERACTIVE VISUAL LABS — one unique lab per chapter, touch-first.
 // =========================================================================
 function divineLabCaption(text) {
-  return `<div class="rounded-2xl bg-blue-50/80 border border-blue-200/80 p-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed"><strong class="text-[#123c8c]">ELI10:</strong> ${text}</div>`;
+  return `<div class="rounded-2xl bg-blue-50/80 border border-blue-200/80 p-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed"><strong class="text-[#123c8c]">Picture it:</strong> ${text}</div>`;
 }
 
 function divineChoiceButtons(el, items, panelId, colsClass) {
@@ -388,21 +349,23 @@ function divineChoiceButtons(el, items, panelId, colsClass) {
     <div class="grid grid-cols-1 ${colsClass || 'sm:grid-cols-3'} gap-2.5">
       ${items.map((item, i) => `
         <button data-divine-choice="${i}" class="divine-choice text-left rounded-2xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-[#123c8c] hover:shadow-md transition p-4 min-h-[92px]">
-          <div class="text-2xl mb-1">${item.emoji}</div>
+          <div class="text-3xl mb-1 divine-door-face inline-block">${item.emoji}</div>
           <div class="text-sm font-bold text-[#13223b] leading-snug">${item.label}</div>
           ${item.sub ? `<div class="text-xs text-slate-500 mt-1 leading-relaxed">${item.sub}</div>` : ''}
         </button>
       `).join('')}
     </div>
-    <div id="${panelId}" class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-slate-700 leading-relaxed">👆 Tap a card above and see what happens.</div>
+    <div id="${panelId}" class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-slate-700 leading-relaxed">👆 Tap one.</div>
   `;
   const panel = el.querySelector('#' + panelId);
   el.querySelectorAll('.divine-choice').forEach(btn => {
     btn.addEventListener('click', () => {
       const item = items[Number(btn.dataset.divineChoice)];
-      el.querySelectorAll('.divine-choice').forEach(b => b.classList.remove('ring-2', 'ring-[#123c8c]', 'bg-white', 'shadow-md'));
+      el.querySelectorAll('.divine-choice').forEach(b => b.classList.remove('ring-2', 'ring-[#123c8c]', 'bg-white', 'shadow-md', 'open'));
       btn.classList.add('ring-2', 'ring-[#123c8c]', 'bg-white', 'shadow-md');
       panel.innerHTML = item.verdict;
+      panel.classList.remove('divine-verdict'); void panel.offsetWidth; panel.classList.add('divine-verdict');
+      btn.classList.toggle('open', true);
       panel.className = `rounded-2xl border p-4 text-sm leading-relaxed ${item.good ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`;
       if (typeof playChime === 'function') playChime(item.good ? 587.33 : 330);
     });
@@ -526,7 +489,7 @@ function renderDivineVisFitrah(el, titleEl) {
       </div>
       <div class="space-y-3">
         <label class="block text-sm font-bold text-[#13223b]">Noise &amp; distraction around the compass
-          <input id="divine-fitrah-slider" type="range" min="0" max="100" value="75" class="w-full mt-2 accent-[#123c8c] min-h-[44px]" />
+          <input id="divine-fitrah-slider" type="range" min="0" max="100" value="75" class="w-full mt-2 divine-range min-h-[44px]" />
         </label>
         <div id="divine-fitrah-readout" class="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-slate-700 leading-relaxed"></div>
         <button id="divine-fitrah-clear" class="px-4 py-2.5 rounded-xl bg-[#123c8c] text-white text-sm font-bold min-h-[44px]">Quiet the noise — reflect 🌙</button>
@@ -566,7 +529,7 @@ function renderDivineVisThreeDoors(el, titleEl) {
     { emoji: '🚪', label: 'Door 1: From Nothing', sub: 'Absolutely nothing made everything', good: false,
       verdict: '<strong>Locked by logic.</strong> Nothing has no power, no energy, no potential to produce a universe. From nothing, nothing comes.' },
     { emoji: '🪞', label: 'Door 2: It Made Itself', sub: 'The universe created itself', good: false,
-      verdict: '<strong>Locked by logic.</strong> To create itself it must exist before it exists — a contradiction, like being your own grandfather.' },
+      verdict: '<strong>Locked by logic.</strong> To create itself it must exist before it exists — a contradiction.' },
     { emoji: '✨', label: 'Door 3: The Uncreated Creator', sub: 'Eternal, powerful, knowing, willing', good: true,
       verdict: '<strong>Open.</strong> This is the Qur’an’s reasoning in 52:35–36 (paraphrased): not from nothing, not self-created — created by the Uncreated.' },
   ], 'divine-doors-panel');
@@ -649,9 +612,9 @@ function renderDivineVisRed(el, titleEl) {
       </div>
     </div>
     <label class="block text-sm font-bold text-[#13223b]">Slide the colour — watch both boxes
-      <input id="divine-red-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 accent-rose-600 min-h-[44px]" />
+      <input id="divine-red-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 divine-range min-h-[44px]" />
     </label>
-    ${divineLabCaption('The camera updates its numbers; you update your experience. That inner “what it is like” is the mystery materialism struggles with.')}
+    ${divineLabCaption('The camera updates its numbers; you update your experience. That inner “what it is like” is what the book says materialism struggles to explain.')}
   `;
   const slider = el.querySelector('#divine-red-slider');
   const cam = el.querySelector('#divine-camera-box');
@@ -681,9 +644,9 @@ function renderDivineVisRed(el, titleEl) {
 function renderDivineVisDials(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Fine-Tuning Dials: Find the Life Zone';
   const dials = [
-    { id: 'gravity', emoji: '🪐', name: 'Gravity', low: 'Too weak: stars never form', high: 'Too strong: universe collapses' },
-    { id: 'force', emoji: '⚛️', name: 'Nuclear Force', low: 'Atoms fall apart', high: 'No hydrogen, no chemistry of life' },
-    { id: 'expansion', emoji: '🎈', name: 'Expansion Rate', low: 'Crunch before life begins', high: 'Matter spreads too thin for galaxies' },
+    { id: 'gravity', emoji: '🪐', name: 'Gravity', low: 'No stars or planets form', high: 'Book: order for life is lost' },
+    { id: 'force', emoji: '⚛️', name: 'Strong Nuclear Force', low: 'Nuclei fly apart', high: 'Book: likely a giant black hole' },
+    { id: 'em', emoji: '🧲', name: 'Electromagnetic Force', low: 'Atoms and bonding fail', high: 'Chemistry is disrupted' },
   ];
   el.innerHTML = `
     <div class="space-y-3">
@@ -693,7 +656,7 @@ function renderDivineVisDials(el, titleEl) {
             <label for="divine-dial-${d.id}" class="text-sm font-bold text-[#13223b]">${d.emoji} ${d.name}</label>
             <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">Life zone: middle</span>
           </div>
-          <input id="divine-dial-${d.id}" data-dial="${d.id}" type="range" min="0" max="100" value="50" class="divine-dial w-full mt-1 accent-emerald-600 min-h-[44px]" />
+          <input id="divine-dial-${d.id}" data-dial="${d.id}" type="range" min="0" max="100" value="50" class="divine-dial w-full mt-1 divine-range min-h-[44px]" />
           <div class="flex justify-between text-[10px] text-slate-400"><span>${d.low}</span><span class="text-right">${d.high}</span></div>
         </div>
       `).join('')}
@@ -708,11 +671,14 @@ function renderDivineVisDials(el, titleEl) {
     const inZone = vals.filter(v => v >= 38 && v <= 62).length;
     if (inZone === 3) {
       status.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-900';
+      el.querySelectorAll('.divine-dial').forEach(s=>s.classList.add('divine-glow-zone'));
       status.innerHTML = '🌍✨ <strong>Life zone!</strong> Stars shine, atoms hold, chemistry works — conscious life is possible. This precision is the signpost.';
     } else if (inZone === 2) {
+      el.querySelectorAll('.divine-dial').forEach(s=>s.classList.remove('divine-glow-zone'));
       status.className = 'rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900';
       status.innerHTML = '⚠️ <strong>One dial out:</strong> the universe may exist, but complex life is already in danger. Precision is fragile.';
     } else {
+      el.querySelectorAll('.divine-dial').forEach(s=>s.classList.remove('divine-glow-zone'));
       status.className = 'rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-relaxed text-rose-900';
       status.innerHTML = '💥 <strong>No life:</strong> with dials this far off, there are no stable stars, atoms or living observers to ask questions.';
     }
@@ -750,12 +716,12 @@ function renderDivineVisOneSource(el, titleEl) {
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
         <div class="font-bold text-[#13223b]">👑 “God A” wills…</div>
-        <input id="divine-will-a" type="range" min="0" max="100" value="80" class="w-full accent-blue-700 min-h-[44px]" aria-label="Will A" />
+        <input id="divine-will-a" type="range" min="0" max="100" value="80" class="w-full divine-range min-h-[44px]" aria-label="Will A" />
         <div class="flex justify-between text-[10px] text-slate-400"><span>Rain</span><span>Sunshine</span></div>
       </div>
       <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
         <div class="font-bold text-[#13223b]">👑 “God B” wills…</div>
-        <input id="divine-will-b" type="range" min="0" max="100" value="20" class="w-full accent-rose-600 min-h-[44px]" aria-label="Will B" />
+        <input id="divine-will-b" type="range" min="0" max="100" value="20" class="w-full divine-range min-h-[44px]" aria-label="Will B" />
         <div class="flex justify-between text-[10px] text-slate-400"><span>Rain</span><span>Sunshine</span></div>
       </div>
     </div>
@@ -800,7 +766,7 @@ function renderDivineVisPixel(el, titleEl) {
       <div id="divine-pixel-caption" class="text-sm font-bold text-[#13223b] mt-2">One dark pixel: “This makes no sense!”</div>
     </div>
     <label class="block text-sm font-bold text-[#13223b]">Zoom out — see more of the picture
-      <input id="divine-pixel-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 accent-teal-700 min-h-[44px]" />
+      <input id="divine-pixel-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 divine-range min-h-[44px]" />
     </label>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px] font-semibold">
       <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">🧪 Life is a test</div>
@@ -854,7 +820,7 @@ function renderDivineVisTestimony(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Layers of the Seal: Build the Case';
   const layers = [
     { emoji: '🤝', label: 'Trustworthy testimony', text: 'Knowledge through reliable witnesses is rational — history and daily life depend on it.' },
-    { emoji: '✒️', label: 'Unmatched eloquence (i‘jaz)', text: 'Master poets of Arabia recognised a composition beyond human craft.' },
+    { emoji: '✒️', label: 'Unmatched eloquence (i‘jaz)', text: 'Its eloquence and composition are presented as beyond human craft.' },
     { emoji: '🏆', label: 'The open challenge', text: 'The Qur’an challenges doubters to produce its like — a challenge the book argues remains unmet.' },
     { emoji: '🧩', label: 'Alternatives fail', text: 'Arab poet? Foreign teacher? Self-invention? Each explanation breaks on the evidence.' },
   ];
@@ -871,9 +837,9 @@ function renderDivineVisTestimony(el, titleEl) {
     <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
       <div class="flex justify-between text-xs font-bold text-slate-600"><span>Strength of the case</span><span id="divine-seal-pct">0%</span></div>
       <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div id="divine-seal-bar" class="h-full rounded-full transition-all duration-500" style="width:0%;background:linear-gradient(90deg,#123c8c,#b88e28)"></div></div>
-      <p id="divine-seal-text" class="text-sm text-slate-700 leading-relaxed">Tap each layer to stack the evidence, like layers of a royal seal.</p>
+      <p id="divine-seal-text" class="text-sm text-slate-700 leading-relaxed">Tap each layer to stack the evidence.</p>
     </div>
-    ${divineLabCaption('One layer helps; together they identify the Sender. That is inference to the best explanation.')}
+    ${divineLabCaption('Layers together: inference to the best explanation.')}
   `;
   const active = new Set();
   const bar = el.querySelector('#divine-seal-bar');
@@ -892,7 +858,7 @@ function renderDivineVisTestimony(el, titleEl) {
       bar.style.width = strength + '%';
       pct.textContent = strength + '%';
       text.innerHTML = active.size === 0
-        ? 'Tap each layer to stack the evidence, like layers of a royal seal.'
+        ? 'Tap each layer to stack the evidence.'
         : active.size < 4
           ? `<strong>${layers[i].label}:</strong> ${layers[i].text} <span class="text-slate-500">(${active.size}/4 layers — keep stacking.)</span>`
           : '📖 <strong>Full seal:</strong> testimony, eloquence, challenge and failed alternatives together point to God’s testimony — the Qur’an.';
@@ -908,14 +874,14 @@ function renderDivineVisProphet(el, titleEl) {
   wrap.className = 'space-y-4';
   el.appendChild(wrap);
   divineChoiceButtons(wrap, [
-    { emoji: '🤲', label: 'Character: Al-Amin, the Trustworthy', sub: 'Known for honesty before revelation', good: true,
-      verdict: '<strong>Character.</strong> A man trusted with people’s wealth and secrets, who refused wealth and power offered to silence his message, does not fit the profile of a fraud.' },
+    { emoji: '🤲', label: 'Character: known as Trustworthy', sub: 'Known for honesty before revelation', good: true,
+      verdict: '<strong>Character.</strong> Known even by opponents as Trustworthy, and persecuted for his message — the book argues this does not fit a liar.' },
     { emoji: '💚', label: 'Teachings: mercy & justice', sub: 'Charity, family, environment, freedom of belief', good: true,
       verdict: '<strong>Teaching.</strong> Mercy to people and animals, care for the poor, contentment and community — a message that lifts the weak rather than flattering the strong.' },
-    { emoji: '🌍', label: 'Impact: a civilisation of learning', sub: 'From Arabia to Baghdad, Cairo and beyond', good: true,
-      verdict: '<strong>Impact.</strong> His followers built centres of science, medicine, mathematics and tolerance — fruit that matches the root.' },
+    { emoji: '🌍', label: 'Impact: a civilisation of learning', sub: 'Learning, community, tolerance', good: true,
+      verdict: '<strong>Impact.</strong> The book points to later advances in mathematics, medicine, astronomy and chemistry.' },
     { emoji: '❓', label: 'Objection: “He wanted power”', sub: 'Test the claim', good: false,
-      verdict: '<strong>Does not fit.</strong> Years of persecution, poverty, forgiving enemies at victory, and dying with little wealth contradict a power-seeking motive.' },
+      verdict: '<strong>Does not fit.</strong> Persecution, boycott and exile for the message contradict a simple power-seeking motive.' },
   ], 'divine-prophet-panel', 'sm:grid-cols-2');
   el.insertAdjacentHTML('beforeend', divineLabCaption('Message and messenger confirm each other: trustworthy man, merciful teaching, lasting impact.'));
 }
@@ -934,7 +900,7 @@ function renderDivineVisFreeSlave(el, titleEl) {
       </div>
     </div>
     <label class="block text-sm font-bold text-[#13223b]">Slide from many masters → One Master
-      <input id="divine-freedom-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 accent-amber-600 min-h-[44px]" />
+      <input id="divine-freedom-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 divine-range min-h-[44px]" />
     </label>
     ${divineLabCaption('Everyone serves something. Serving the One Merciful Creator frees you from every little master.')}
   `;
