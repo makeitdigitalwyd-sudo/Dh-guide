@@ -277,6 +277,55 @@ function updateHeader() {
   }
 }
 
+// =========================================================================
+// BACK BUTTON (real-app behaviour)
+// Subject/detail -> Back steps back (detail -> subject -> Home); Back on
+// Home exits. Modal closes first. Lock screen cannot be bypassed by Back.
+// =========================================================================
+let dhNavDepth = 0;        // history entries we pushed inside the app
+let dhNavSuppress = false; // true while handling popstate (no new pushes)
+let dhGoHomePending = false;
+function dhNavPush(view) {
+  if (dhNavSuppress) return;
+  try { history.pushState({ dhView: view }, ''); dhNavDepth++; } catch (e) {}
+}
+window.addEventListener('popstate', () => {
+  if (document.documentElement.classList.contains('dh-locked')) {
+    try { history.pushState({ dhView: 'locked' }, ''); } catch (e) {}
+    return;
+  }
+  const mapModal = document.getElementById('map-modal');
+  const installModal = document.getElementById('install-modal');
+  const openModal = [mapModal, installModal].find(m => m && !m.classList.contains('hidden'));
+  if (openModal) {
+    openModal.classList.add('hidden'); openModal.classList.remove('flex');
+    try { history.pushState({ dhView: state.view }, ''); } catch (e) {}
+    return;
+  }
+  if (dhNavDepth > 0) dhNavDepth--;
+  dhNavSuppress = true;
+  try {
+    if (dhGoHomePending) { dhGoHomePending = false; dhNavDepth = 0; goHome(); }
+    else if (state.view === 'voyage') openSubject(state.activeSubjectId || 'muasara');
+    else if (state.view === 'ob') openSubject('ob');
+    else if (state.view === 'divine') openSubject('divine');
+    else if (state.view === 'subject') goHome();
+    // hub: nothing to do — next Back exits normally
+  } finally { dhNavSuppress = false; }
+});
+// OB / Divine detail openers live in ob.js / divine.js — wrap them so
+// entering a week/chapter pushes one history entry (not per week/chapter).
+['openObWeek', 'openDivineChapter'].forEach(name => {
+  const orig = window[name];
+  if (typeof orig !== 'function') return;
+  window[name] = function () {
+    const before = state.view;
+    const result = orig.apply(this, arguments);
+    if (state.view !== before && (state.view === 'ob' || state.view === 'divine')) dhNavPush(state.view);
+    return result;
+  };
+});
+
 function goHome() {
   stopAutoTour();
   cleanupActiveVisual();
@@ -298,6 +347,7 @@ function openSubject(subjectId) {
   stopAutoTour();
   cleanupActiveVisual();
   state.view = 'subject';
+  dhNavPush('subject');
   state.activeSubjectId = subjectId;
   state.activeChapterId = null;
   playChime(392);
@@ -326,6 +376,7 @@ function openChapter(subjectId, chapterId) {
     return;
   }
   state.view = 'voyage';
+  dhNavPush('voyage');
   state.activeSubjectId = subjectId;
   state.activeChapterId = chapterId;
   updateHeader();
@@ -815,9 +866,15 @@ function toggleAutoTour() {
 // =========================================================================
 // INIT & GLOBAL EVENT LISTENERS
 // =========================================================================
-document.getElementById('btn-brand').addEventListener('click', goHome);
+document.getElementById('btn-brand').addEventListener('click', () => {
+  if (dhNavDepth > 0 && state.view !== 'hub') {
+    dhGoHomePending = true;
+    history.go(-dhNavDepth);
+  } else goHome();
+});
 document.getElementById('btn-back').addEventListener('click', () => {
-  if (state.view === 'voyage') openSubject(state.activeSubjectId || 'muasara');
+  if (dhNavDepth > 0) history.back();
+  else if (state.view === 'voyage') openSubject(state.activeSubjectId || 'muasara');
   else if (state.view === 'ob') openSubject('ob');
   else if (state.view === 'divine') openSubject('divine');
   else goHome();
