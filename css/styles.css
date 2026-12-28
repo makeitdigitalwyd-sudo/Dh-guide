@@ -346,3 +346,13 @@ html.dh-unlocked #dh-lock { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .dh-lock-card, #dh-lock { animation: none; transition: none; }
 }
+
+/* DIVINE REALITY — simple/clear polish (2026-12-28) */
+.divine-stage{border-radius:24px}
+.divine-choice,.divine-layer,.divine-heart-stop{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input[type="range"].divine-range{height:10px}
+input[type="range"].divine-range::-webkit-slider-thumb{width:32px;height:32px}
+input[type="range"].divine-range::-moz-range-thumb{width:30px;height:30px}
+@media(prefers-reduced-motion:reduce){
+  .divine-choice,.divine-layer,.divine-heart-stop,.divine-quiz-opt,.divine-step,.divine-chip,.divine-lamp-emoji{transition:none!important}
+}
