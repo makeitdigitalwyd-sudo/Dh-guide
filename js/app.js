@@ -970,3 +970,75 @@ window.addEventListener('keydown', e => {
 startGlobalStarfield();
 updateHeader();
 renderHub();
+
+// =========================================================================
+// ONE-FINGER SWIPE NAVIGATION (2026-12-28)
+// Swipe left = next, swipe right = previous, on chapter/week/lesson pages.
+// Vertical one-finger scroll is native (touch-action: pan-y on #stage);
+// this handler is passive and never preventDefault, so scrolling, taps,
+// sliders, scrubber rows, charts and the passcode lock are untouched.
+// =========================================================================
+(function () {
+  var startX = 0, startY = 0, startT = 0, tracking = false, ignore = false;
+
+  function swipeTargetOk(target) {
+    if (!target || !target.closest) return false;
+    // Never hijack: sliders, text fields, horizontal scrubber rows,
+    // charts/canvases, modals, lock screen, bottom nav, header.
+    if (target.closest('input, textarea, select, [contenteditable="true"], canvas')) return false;
+    if (target.closest('.divine-scrubber, #scrubber-dots, #dh-lock, #bottom-nav, header')) return false;
+    if (target.closest('#map-modal:not(.hidden), #install-modal:not(.hidden)')) return false;
+    var el = target;
+    while (el && el !== document.body) {
+      if (el.scrollWidth > el.clientWidth + 8) {
+        var ox = getComputedStyle(el).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return false;
+      }
+      el = el.parentElement;
+    }
+    return true;
+  }
+
+  function navigate(dir) {
+    if (document.documentElement.classList.contains('dh-locked')) return;
+    if (state.view === 'voyage') {
+      stopAutoTour();
+      goToStation(state.currentIndex + dir);
+    } else if (state.view === 'ob' && typeof obState !== 'undefined') {
+      var w = obState.week + dir;
+      if (w >= 1 && w <= OB_WEEKS.length) openObWeek(w);
+    } else if (state.view === 'divine' && typeof divineState !== 'undefined') {
+      var c = divineState.chapter + dir;
+      if (c >= 1 && c <= DIVINE_CHAPTERS.length) openDivineChapter(c);
+    } else if (state.view === 'hikam' && typeof hikamState !== 'undefined') {
+      var l = hikamState.lesson + dir;
+      if (l >= 1 && l <= HIKAM_LESSONS.length) openHikamLesson(l);
+    }
+  }
+
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { tracking = false; return; }
+    var t = e.touches[0];
+    startX = t.clientX; startY = t.clientY; startT = Date.now();
+    ignore = !swipeTargetOk(e.target);
+    tracking = !ignore;
+  }, { passive: true });
+
+  document.addEventListener('touchend', function (e) {
+    if (!tracking) return;
+    tracking = false;
+    if (e.changedTouches.length !== 1) return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - startX;
+    var dy = t.clientY - startY;
+    var dt = Date.now() - startT;
+    // One-finger horizontal swipe: clear sideways move, mostly horizontal,
+    // not a long press. Vertical moves are scrolling — never navigate.
+    if (dt > 800) return;
+    if (Math.abs(dx) < 56) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    navigate(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', function () { tracking = false; }, { passive: true });
+})();

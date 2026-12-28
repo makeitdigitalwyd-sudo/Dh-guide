@@ -417,3 +417,17 @@ input:not([type="range"]), textarea, [contenteditable="true"], [contenteditable=
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* =========================================================================
+   ONE-FINGER SWIPE (2026-12-28): vertical scroll always works with one
+   finger; horizontal swipe on a chapter/week/lesson page moves prev/next.
+   touch-action: pan-y lets the browser scroll vertically natively while
+   horizontal swipes are delivered to the swipe handler in app.js.
+   ========================================================================= */
+#stage { touch-action: pan-y; }
+canvas { touch-action: pan-y; }
+.divine-scrubber, #scrubber-dots, [class*="overflow-x-auto"] {
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+input[type="range"] { touch-action: pan-y; }
