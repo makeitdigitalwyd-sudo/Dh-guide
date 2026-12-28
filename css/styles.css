@@ -356,3 +356,6 @@ input[type="range"].divine-range::-moz-range-thumb{width:30px;height:30px}
 @media(prefers-reduced-motion:reduce){
   .divine-choice,.divine-layer,.divine-heart-stop,.divine-quiz-opt,.divine-step,.divine-chip,.divine-lamp-emoji{transition:none!important}
 }
+
+.hikam-hero{background:linear-gradient(135deg,#2a1060,#6d28d9 60%,#7c3aed)!important;color:#fff}
+@media (prefers-reduced-motion: reduce){.divine-verdict,.divine-celebrate,.divine-shake{animation:none!important;transition:none!important}}
