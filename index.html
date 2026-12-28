@@ -33,8 +33,38 @@
     };
   </script>
   <link rel="stylesheet" href="css/styles.css" />
+  <script>try{if(sessionStorage.getItem('dh-guide-unlocked')==='1')document.documentElement.classList.add('dh-unlocked');else document.documentElement.classList.add('dh-locked');}catch(e){document.documentElement.classList.add('dh-locked');}</script>
 </head>
 <body class="relative custom-scroll selection:bg-blue-100 selection:text-blue-900">
+  <!-- Passcode Lock Screen -->
+  <div id="dh-lock" role="dialog" aria-modal="true" aria-label="DH Guide is locked">
+    <div class="dh-lock-card">
+      <img class="dh-lock-logo" src="assets/icon-192.png" alt="Darul Huda Islamic University" />
+      <h1 class="dh-lock-title">DH Guide</h1>
+      <p class="dh-lock-sub">University Companion</p>
+      <p class="dh-lock-msg">🔒 This app is locked</p>
+      <p class="dh-lock-hint">Enter the 4-digit passcode to continue</p>
+      <div class="dh-lock-dots" aria-hidden="true">
+        <span class="dh-lock-dot"></span><span class="dh-lock-dot"></span><span class="dh-lock-dot"></span><span class="dh-lock-dot"></span>
+      </div>
+      <p class="dh-lock-error" aria-live="polite"></p>
+      <div class="dh-lock-pad">
+        <button type="button" class="dh-lock-key" data-lock-digit="1" aria-label="1">1</button>
+        <button type="button" class="dh-lock-key" data-lock-digit="2" aria-label="2">2</button>
+        <button type="button" class="dh-lock-key" data-lock-digit="3" aria-label="3">3</button>
+        <button type="button" class="dh-lock-key" data-lock-digit="4" aria-label="4">4</button>
+        <button type="button" class="dh-lock-key" data-lock-digit="5" aria-label="5">5</button>
+        <button type="button" class="dh-lock-key" data-lock-digit="6" aria-label="6">6</button>
+        <button type="button" class="dh-lock-key" data-lock-digit="7" aria-label="7">7</button>
+        <button type="button" class="dh-lock-key" data-lock-digit="8" aria-label="8">8</button>
+        <button type="button" class="dh-lock-key" data-lock-digit="9" aria-label="9">9</button>
+        <span class="dh-lock-key dh-lock-key-blank" aria-hidden="true"></span>
+        <button type="button" class="dh-lock-key" data-lock-digit="0" aria-label="0">0</button>
+        <button type="button" class="dh-lock-key dh-lock-key-del" data-lock-delete aria-label="Delete last digit">⌫</button>
+      </div>
+    </div>
+  </div>
+
 
   <!-- Soft Light Ambient Backdrop -->
   <canvas id="bg-stars" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
@@ -88,6 +118,10 @@
           </button>
         </div>
 
+        <button id="btn-lock" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 transition flex items-center gap-1" title="Lock DH Guide">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span class="hidden sm:inline">Lock</span>
+        </button>
         <button id="btn-install" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#123c8c] hover:bg-[#0e3070] text-white shadow-sm transition flex items-center gap-1.5" title="Install DH Guide on your device">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -172,6 +206,7 @@
   <script src="js/ob.js"></script>
   <script src="js/divine-data.js"></script>
   <script src="js/divine.js"></script>
+  <script src="js/lock.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

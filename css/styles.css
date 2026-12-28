@@ -263,3 +263,86 @@ input[type="range"].divine-range::-moz-range-thumb{width:26px;height:26px;border
   .divine-mirage-word{filter:none;opacity:1}
   .divine-step .divine-step-detail,.divine-door-face,.divine-domino,.divine-lamp,.divine-ring circle{transition:none!important}
 }
+
+/* ===== DH Guide passcode lock screen ===== */
+html.dh-locked, html.dh-locked body { overflow: hidden !important; height: 100%; }
+html.dh-unlocked #dh-lock { display: none; }
+#dh-lock {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 15% 8%, rgba(217,180,74,.28) 0%, transparent 42%),
+    radial-gradient(circle at 88% 92%, rgba(30,79,174,.55) 0%, transparent 50%),
+    linear-gradient(160deg, #0c2963 0%, #123c8c 55%, #0e3070 100%);
+  transition: opacity .45s ease, transform .45s ease;
+  overflow-x: hidden;
+}
+#dh-lock.dh-lock-leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.dh-lock-card {
+  width: min(360px, 100%);
+  text-align: center; color: #fff;
+  animation: dhLockIn .55s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes dhLockIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.dh-lock-card.dh-lock-shake { animation: dhLockShake .45s ease; }
+@keyframes dhLockShake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-12px); } 40% { transform: translateX(11px); }
+  60% { transform: translateX(-8px); } 80% { transform: translateX(6px); }
+}
+.dh-lock-logo {
+  width: 84px; height: 84px; border-radius: 24px; object-fit: cover;
+  border: 2px solid rgba(217,180,74,.75);
+  box-shadow: 0 18px 44px -12px rgba(0,0,0,.55);
+  margin: 0 auto 16px; display: block; background: #fff;
+}
+.dh-lock-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 38px; font-weight: 700; line-height: 1.05; margin: 0;
+  background: linear-gradient(100deg, #fff 20%, #f3d98b 55%, #d9b44a 80%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.dh-lock-sub {
+  margin: 8px 0 0; font-size: 11px; letter-spacing: .22em; text-transform: uppercase;
+  color: rgba(255,255,255,.72);
+}
+.dh-lock-msg { margin: 22px 0 4px; font-size: 16px; font-weight: 600; }
+.dh-lock-hint { margin: 0; font-size: 13px; color: rgba(255,255,255,.75); }
+.dh-lock-dots { display: flex; gap: 16px; justify-content: center; margin: 24px 0 8px; }
+.dh-lock-dot {
+  width: 16px; height: 16px; border-radius: 999px;
+  border: 2px solid rgba(255,255,255,.65);
+  transition: all .18s ease;
+}
+.dh-lock-dot.filled {
+  background: #d9b44a; border-color: #d9b44a;
+  transform: scale(1.18);
+  box-shadow: 0 0 14px rgba(217,180,74,.8);
+}
+.dh-lock-error { min-height: 20px; margin: 4px 0 10px; font-size: 13px; font-weight: 600; color: #fca5a5; }
+.dh-lock-pad {
+  display: grid; grid-template-columns: repeat(3, 76px);
+  gap: 14px; justify-content: center;
+}
+.dh-lock-key {
+  width: 76px; height: 76px; min-height: 76px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.28);
+  background: rgba(255,255,255,.10);
+  color: #fff; font-size: 28px; font-weight: 500;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background .15s ease, transform .1s ease;
+  display: grid; place-items: center;
+}
+.dh-lock-key:hover { background: rgba(255,255,255,.20); }
+.dh-lock-key:active { background: rgba(217,180,74,.45); transform: scale(.94); }
+.dh-lock-key-blank { visibility: hidden; }
+.dh-lock-key-del { font-size: 22px; }
+@media (max-width: 380px) {
+  .dh-lock-pad { grid-template-columns: repeat(3, 68px); gap: 12px; }
+  .dh-lock-key { width: 68px; height: 68px; min-height: 68px; font-size: 25px; }
+  .dh-lock-title { font-size: 33px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-lock-card, #dh-lock { animation: none; transition: none; }
+}
