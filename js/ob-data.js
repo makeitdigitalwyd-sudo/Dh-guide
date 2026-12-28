@@ -224,7 +224,7 @@ const OB_WEEKS = [
     memoryHook: 'Richness Ladder: Reports (lean) < Email < Phone < Video < Face-to-Face (richest).',
     terms: [
       { term: 'The 7-Step Process', def: 'Sender → Encoding → Channel → (Noise!) → Decoding → Receiver → Feedback loop.' },
-      { term: 'The Grapevine', def: 'Informal office rumour mill. Fast and widespread (75% hear news there first!), so leaders must explain clearly.' },
+      { term: 'The Grapevine', def: 'Informal office rumour mill. Fast and widespread — textbooks suggest most employees hear news there first — so leaders must explain clearly.' },
       { term: 'Small-Group Networks', def: 'Chain (rigid order), Wheel (central boss, fastest leader), All-Channel (everyone talks, highest satisfaction).' },
       { term: 'Key Barriers', def: 'Filtering (telling boss what they want to hear), selective perception, information overload, silence & lying.' },
     ],

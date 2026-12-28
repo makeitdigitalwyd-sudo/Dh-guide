@@ -359,3 +359,21 @@ input[type="range"].divine-range::-moz-range-thumb{width:30px;height:30px}
 
 .hikam-hero{background:linear-gradient(135deg,#2a1060,#6d28d9 60%,#7c3aed)!important;color:#fff}
 @media (prefers-reduced-motion: reduce){.divine-verdict,.divine-celebrate,.divine-shake{animation:none!important;transition:none!important}}
+
+/* OB perfected pass (2026-12-28): simple/clear, 44px targets, big sliders */
+.ob-btn,.ob-jump-w{min-height:44px}
+.ob-dot{width:44px;height:44px;min-width:44px}
+.ob-lab button{min-height:44px}
+.ob-quiz-opt{min-height:56px}
+.ob-more{border:1px solid #e2e8f0;border-radius:16px;padding:0 14px;background:#f8fafc}
+.ob-more>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:700;color:#123c8c;list-style:none}
+.ob-more>summary::-webkit-details-marker{display:none}
+.ob-more>summary::after{content:'＋';margin-left:auto;font-weight:700}
+.ob-more[open]>summary::after{content:'－'}
+.ob-more[open]{padding-bottom:14px}
+.ob-lab input[type="range"]{height:32px;width:100%}
+.ob-lab input[type="range"]::-webkit-slider-thumb{width:32px;height:32px}
+.ob-lab input[type="range"]::-moz-range-thumb{width:30px;height:30px}
+@media(prefers-reduced-motion:reduce){
+  .ob-lab *,.ob-quiz-opt,.ob-jump-w,.ob-dot,.ob-week-card{transition:none!important;animation:none!important}
+}
