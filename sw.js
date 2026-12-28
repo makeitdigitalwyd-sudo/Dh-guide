@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dh-guide-v12';
+const CACHE_NAME = 'dh-guide-v13';
 const CORE_ASSETS = [
   './',
   './index.html',

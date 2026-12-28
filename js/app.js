@@ -1,6 +1,29 @@
 // =========================================================================
 // DH GUIDE — APP STATE, ROUTER, PWA & VOYAGE ENGINE
 // =========================================================================
+// =========================================================================
+// APP FEEL — block text selection / long-press Google search sheet.
+// CSS (styles.css) does the main work; these guards stop Chrome Android's
+// selection + "Tap to see search results" popup and image/link dragging.
+// Real text fields (subject search) are exempt. Sliders/labs unaffected:
+// we never preventDefault touch/pointer events themselves.
+// =========================================================================
+(function () {
+  function isEditable(target) {
+    return !!(target && target.closest &&
+      target.closest('input:not([type="range"]), textarea, [contenteditable="true"], [contenteditable=""]'));
+  }
+  document.addEventListener('contextmenu', function (e) {
+    if (!isEditable(e.target)) e.preventDefault();
+  });
+  document.addEventListener('selectstart', function (e) {
+    if (!isEditable(e.target)) e.preventDefault();
+  });
+  document.addEventListener('dragstart', function (e) {
+    if (!isEditable(e.target)) e.preventDefault();
+  });
+})();
+
 const state = {
   view: 'hub', // 'hub' | 'subject' | 'voyage' | 'ob' | 'divine'
   activeSubjectId: null,
