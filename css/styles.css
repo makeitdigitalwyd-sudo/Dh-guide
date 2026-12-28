@@ -20,8 +20,24 @@ html, body {
   background: var(--bg-page);
   color: var(--ink-primary);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+/* Vertical scroll fix (2026-12-28): overflow-x:hidden on BOTH html and body
+   makes body a scroll container that never scrolls and blocks the viewport
+   on Chrome Android — the page could not move up/down with one finger.
+   The viewport is the one real scroller; clip horizontal overflow on body
+   only (clip creates no scroll container), html stays visible. */
+html {
+  overflow-x: visible;
+  overflow-y: auto;
+  height: auto;
+}
+body {
   overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-overflow-scrolling: touch;
 }
 
 .font-display {
@@ -266,7 +282,7 @@ input[type="range"].divine-range::-moz-range-thumb{width:26px;height:26px;border
 
 /* ===== DH Guide passcode lock screen ===== */
 html.dh-locked, html.dh-locked body { overflow: hidden !important; height: 100%; }
-html.dh-unlocked #dh-lock { display: none; }
+html.dh-unlocked #dh-lock { display: none !important; pointer-events: none !important; }
 #dh-lock {
   position: fixed; inset: 0; z-index: 9999;
   display: flex; align-items: center; justify-content: center;
@@ -391,6 +407,9 @@ html, body {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+body {
+  /* No pull-to-refresh bounce, without locking the viewport scroller */
   overscroll-behavior-y: none;
 }
 body * {
@@ -425,7 +444,7 @@ input:not([type="range"]), textarea, [contenteditable="true"], [contenteditable=
    horizontal swipes are delivered to the swipe handler in app.js.
    ========================================================================= */
 #stage { touch-action: pan-y; }
-canvas { touch-action: pan-y; }
+canvas { touch-action: pan-y !important; } /* beat Chart.js inline touch-action:none */
 .divine-scrubber, #scrubber-dots, [class*="overflow-x-auto"] {
   touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
