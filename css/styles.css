@@ -27,14 +27,19 @@ html, body {
    The viewport is the one real scroller; clip horizontal overflow on body
    only (clip creates no scroll container), html stays visible. */
 html {
-  overflow-x: visible;
-  overflow-y: auto;
+  /* No overflow/height on the root at all: the viewport is the scroller.
+     overflow-y:auto here made html its own scroll container on some
+     Chrome Android builds and trapped one-finger scrolling. */
+  overflow: visible;
   height: auto;
+  overscroll-behavior-y: contain;
 }
 body {
   overflow-x: hidden;
   overflow-x: clip;
   overflow-y: visible;
+  height: auto;
+  position: static;
   min-height: 100vh;
   min-height: 100dvh;
   -webkit-overflow-scrolling: touch;
@@ -281,7 +286,9 @@ input[type="range"].divine-range::-moz-range-thumb{width:26px;height:26px;border
 }
 
 /* ===== DH Guide passcode lock screen ===== */
-html.dh-locked, html.dh-locked body { overflow: hidden !important; height: 100%; }
+/* Lock only the body behind the overlay; never set height:100% on
+   html/body (a stuck height + overflow trap killed scrolling). */
+html.dh-locked body { overflow: hidden !important; }
 html.dh-unlocked #dh-lock { display: none !important; pointer-events: none !important; }
 #dh-lock {
   position: fixed; inset: 0; z-index: 9999;
@@ -293,6 +300,8 @@ html.dh-unlocked #dh-lock { display: none !important; pointer-events: none !impo
     linear-gradient(160deg, #0c2963 0%, #123c8c 55%, #0e3070 100%);
   transition: opacity .45s ease, transform .45s ease;
   overflow-x: hidden;
+  overflow-y: auto; /* keypad stays reachable on short screens */
+  touch-action: pan-y;
 }
 #dh-lock.dh-lock-leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
 .dh-lock-card {
@@ -409,8 +418,10 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 body {
-  /* No pull-to-refresh bounce, without locking the viewport scroller */
-  overscroll-behavior-y: none;
+  /* No pull-to-refresh bounce, without locking the viewport scroller.
+     'contain' (not 'none'): 'none' on a non-scrolling body can swallow
+     the gesture on Chrome Android instead of scrolling the viewport. */
+  overscroll-behavior-y: contain;
 }
 body * {
   -webkit-touch-callout: none;
@@ -443,7 +454,7 @@ input:not([type="range"]), textarea, [contenteditable="true"], [contenteditable=
    touch-action: pan-y lets the browser scroll vertically natively while
    horizontal swipes are delivered to the swipe handler in app.js.
    ========================================================================= */
-#stage { touch-action: pan-y; }
+#stage, main, section { touch-action: pan-y; }
 canvas { touch-action: pan-y !important; } /* beat Chart.js inline touch-action:none */
 .divine-scrubber, #scrubber-dots, [class*="overflow-x-auto"] {
   touch-action: pan-x pan-y;

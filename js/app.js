@@ -70,9 +70,45 @@ function showToast(msg) {
 // PWA SERVICE WORKER & INSTALL PROMPT
 // =========================================================================
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // Update flow (2026-12-29 scroll fix): an installed PWA can resume the
+  // same page for days without a fresh navigation, so a cache-first old
+  // version never updated and scrolling stayed broken after the fix.
+  // Now: register immediately, check for a new service worker on open,
+  // on returning to the app, and on regaining connection; when a new
+  // worker takes control, reload once so the phone runs the new code.
+  const hadController = !!navigator.serviceWorker.controller;
+  let updateReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || updateReloaded) return;
+    updateReloaded = true;
+    try {
+      if (sessionStorage.getItem('dh-guide-update-reload') === '1') return;
+      sessionStorage.setItem('dh-guide-update-reload', '1');
+    } catch (e) {}
+    window.location.reload();
   });
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .then(reg => {
+      const check = () => { reg.update().catch(() => {}); };
+      check();
+      window.addEventListener('load', check);
+      window.addEventListener('focus', check);
+      window.addEventListener('online', check);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
+      if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          }
+        });
+      });
+    })
+    .catch(() => {});
 }
 
 window.addEventListener('beforeinstallprompt', e => {

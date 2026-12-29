@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dh-guide-v15';
+const CACHE_NAME = 'dh-guide-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -22,7 +22,11 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      // Cache each asset independently: one failed asset must never block
+      // the whole update and trap the phone on an old broken version.
+      .then(cache => Promise.allSettled(CORE_ASSETS.map(url => cache.add(url))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -34,18 +38,47 @@ self.addEventListener('activate', event => {
   );
 });
 
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  const sameOrigin = url.origin === self.location.origin;
+  const isPage = event.request.mode === 'navigate';
+  const isCode = sameOrigin && /\.(?:html|css|js|json)$/.test(url.pathname);
+
+  // Pages and app code are NETWORK-FIRST: a phone with an old cached copy
+  // (the pre-v15 scroll trap) always receives the newest fix when online,
+  // and only falls back to cache when offline. Cache-first here is what
+  // kept serving the broken version after fixes were published.
+  if (isPage || isCode) {
+    event.respondWith(
+      fetch(event.request).then(resp => {
+        if (resp && resp.status === 200 && resp.type === 'basic') {
+          const copy = resp.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
+        return resp;
+      }).catch(() =>
+        caches.match(event.request).then(cached => cached || caches.match('./index.html'))
+      )
+    );
+    return;
+  }
+
+  // Images and other static assets: cache-first, refreshed in background.
   event.respondWith(
     caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(resp => {
+      const network = fetch(event.request).then(resp => {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
         }
         return resp;
       }).catch(() => cached);
+      return cached || network;
     })
   );
 });
