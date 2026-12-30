@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dh-guide-v18';
+const CACHE_NAME = 'dh-guide-v19';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './js/subjects.js',
   './js/data.js',
   './js/simulations.js',
+  './js/treasures-onelook.js',
   './js/ob-data.js',
   './js/ob.js',
   './js/divine-data.js',

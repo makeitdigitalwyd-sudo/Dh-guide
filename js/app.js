@@ -805,6 +805,8 @@ function renderHadithStation(station) {
         </div>
       </div>
 
+      ${typeof treasuresOneLookHTML === 'function' ? treasuresOneLookHTML(station) : ''}
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-7 space-y-3">
           <div class="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-lg shadow-blue-950/[0.06]">

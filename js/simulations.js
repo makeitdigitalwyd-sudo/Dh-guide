@@ -167,7 +167,7 @@ function initSimRollingHeavens(canvas, controls, overlay) {
     else if (progress < 0.88) phaseEl.textContent = 'Rolling Up Like a Scroll';
     else phaseEl.textContent = 'Return to Singularity (Big Crunch)';
 
-    overlay.innerHTML = `<div class="glass-strong px-3 py-1.5 rounded-xl text-[11px] text-purple-100">Expansion Factor: <strong>${Math.round(spread * 100)}%</strong></div>`;
+    overlay.innerHTML = `<div class="glass-strong px-3 py-1.5 rounded-xl text-[11px] text-purple-100">Visual spread: <strong>${Math.round(spread * 100)}%</strong> (picture scale, not a measured value)</div>`;
 
     // Luminous scroll ribbons when rolling up
     if (isCrunch) {
@@ -238,6 +238,10 @@ function initSimStarsSecure(canvas, controls, overlay) {
     <input id="h3-slider" type="range" min="0" max="100" value="35" class="w-full cosmic-slider" />
     <div class="flex justify-between text-[10px] text-slate-400">
       <span>Nebula Birth</span><span>Nuclear Fusion Anchor (90%)</span><span>Supernova Collapse</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span class="font-semibold text-slate-500">4 forces holding it:</span>
+      ${['Gravity', 'Strong nuclear', 'Weak nuclear', 'Electromagnetic'].map(f => `<span class="px-2.5 py-1 rounded-full bg-white border border-sky-200 text-sky-900 font-medium">${f}</span>`).join('')}
     </div>
   `;
 
@@ -520,6 +524,13 @@ function initSimEclipse(canvas, controls, overlay) {
       // Moon
       ctx.fillStyle = '#475569';
       ctx.beginPath(); ctx.arc(moonX, moonY, 14, 0, Math.PI * 2); ctx.fill();
+      // Name the picture parts so one look teaches the words (Batch D)
+      ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde68a'; ctx.fillText('SUN', sunX, midY + 52);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillText('MOON', moonX, moonY + 34);
+      ctx.fillStyle = '#bae6fd'; ctx.fillText('EARTH', earthX, earthY + 54);
+      ctx.fillStyle = '#f8fafc'; ctx.fillText('UMBRA', (moonX + earthX) / 2, moonY - 8);
+      ctx.fillStyle = 'rgba(203,213,225,0.9)'; ctx.fillText('penumbra', (moonX + earthX) / 2, moonY - 34);
 
       // Totality mini-inset top-right showing Corona & Baily's beads
       if (closeness > 0.5) {
@@ -557,6 +568,11 @@ function initSimEclipse(canvas, controls, overlay) {
       // Moon turns deep copper-red inside umbra
       ctx.fillStyle = closeness > 0.45 ? '#991b1b' : '#cbd5e1';
       ctx.beginPath(); ctx.arc(moonX, moonY, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde68a'; ctx.fillText('SUN', sunX, midY + 52);
+      ctx.fillStyle = '#bae6fd'; ctx.fillText('EARTH', earthX, earthY + 54);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillText('MOON', moonX, moonY + 36);
+      ctx.fillStyle = '#f8fafc'; ctx.fillText('Earth’s UMBRA', (earthX + moonX) / 2, earthY - 20);
       tempEl.textContent = closeness > 0.65 ? 'Lunar Totality: Moon enters Earth’s umbra' : 'Lunar Alignment View';
     }
 
@@ -670,6 +686,14 @@ function initSimMercyRain(canvas, controls, overlay, extra) {
       <span class="text-[11px] text-slate-400">Dust nuclei → 4–8 mm drops</span>
     </div>
     <input id="h7-slider" type="range" min="10" max="100" value="65" class="w-full cosmic-slider" />
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span class="px-2.5 py-1 rounded-full bg-white border border-sky-200 text-sky-900 font-medium">💨 Vapour rises</span>
+      <span class="text-sky-600 font-bold">→</span>
+      <span class="px-2.5 py-1 rounded-full bg-white border border-sky-200 text-sky-900 font-medium">🟤 Dust nucleus</span>
+      <span class="text-sky-600 font-bold">→</span>
+      <span class="px-2.5 py-1 rounded-full bg-white border border-sky-200 text-sky-900 font-medium">💧 Drop ~1 µm → 4–8 mm</span>
+      <span class="text-slate-500">Clouds hold ≤2% of atmospheric water</span>
+    </div>
   `;
   document.getElementById('h7-slider').addEventListener('input', e => {
     intensity = Number(e.target.value);
@@ -986,7 +1010,7 @@ function initSimMountains(canvas, controls, overlay, extra) {
     }
 
     document.getElementById('h10-lbl').textContent = f < 0.2 ? 'Unstable Shaking Plates' : (f > 0.75 ? 'Stabilized · Everest 8,848 m' : 'Plates Compressing & Rising');
-    overlay.innerHTML = `<div class="glass-strong px-3 py-1.5 rounded-xl text-[11px] text-emerald-100">Stability: <strong>${Math.round(f * 100)}%</strong></div>`;
+    overlay.innerHTML = `<div class="glass-strong px-3 py-1.5 rounded-xl text-[11px] text-emerald-100">Collision progress: <strong>${Math.round(f * 100)}%</strong> (slider position, not a measured value)</div>`;
     state.activeRaf = requestAnimationFrame(draw);
   }
   draw();
@@ -1037,10 +1061,20 @@ function initSimSeaFire(canvas, controls, overlay) {
     plumes.forEach(p => {
       p.y -= p.s;
       if (p.y < 0.15) { p.y = 0.82; p.x = 0.44 + Math.random() * 0.12; }
-      const alpha = Math.max(0, (p.y - 0.12) * 0.75);
+      const alpha = Math.max(0, (p.y - 0.12) * 0.75) * (0.35 + f * 0.85);
       ctx.fillStyle = p.y > 0.62 ? `rgba(249,115,22,${alpha})` : `rgba(251,191,36,${alpha * 0.4})`;
       ctx.beginPath(); ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2); ctx.fill();
     });
+
+    // Descent marker: the slider now visibly travels surface -> rift (Batch D)
+    const markY = h * (0.10 + f * 0.70);
+    ctx.strokeStyle = 'rgba(254,240,138,0.85)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(14, markY); ctx.lineTo(w - 14, markY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(w - 22, markY, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#fef9c3';
+    ctx.fillText(f < 0.3 ? '▼ you: surface' : (f < 0.7 ? '▼ you: plumes >300 °C' : '▼ you: rift >1,000 °C'), 18, markY - 8);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fca5a5';
+    ctx.fillText('seabed rift', w / 2, riftY + 34);
 
     document.getElementById('h11-lbl').textContent = f < 0.3 ? 'Open Ocean Surface' : (f < 0.7 ? 'Hydrothermal Plumes (>300 °C)' : 'Red Sea Rift (>1,000 °C magma)');
     overlay.innerHTML = `<div class="glass-strong px-3 py-1.5 rounded-xl text-[11px] text-red-100">Fault Network: <strong>&gt;64,000 km</strong> · Depth <strong>~65 km</strong></div>`;
