@@ -118,6 +118,7 @@ function renderHikamLesson(data) {
         <h2 class="font-display text-[26px] sm:text-3xl font-bold text-[#24103f] leading-tight">${data.lab.title}</h2>
         <span class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#6d28d9] text-white shrink-0">👆 Tap one</span>
       </div>
+      ${visualLabHTML(data, 'hikam')}
       <div class="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         ${data.lab.choices.map((c, i) => `
           <button data-hikam-choice="${i}" class="divine-choice flex items-center gap-3 text-left rounded-2xl border border-slate-200 bg-slate-50 hover:bg-white hover:shadow-md transition p-4 min-h-[72px]">
@@ -189,6 +190,7 @@ function renderHikamLesson(data) {
     </div>
   </section>`;
 
+  mountVisualLab(data, 'hikam');
   const labPanel = document.getElementById('hikam-lab-panel');
   stage.querySelectorAll('[data-hikam-choice]').forEach(btn => {
     btn.addEventListener('click', () => {
