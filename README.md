@@ -3,7 +3,7 @@
 A clean, modular, installable Progressive Web App (**DH Guide**) built for students.
 
 - Opens on the **DH Guide Subjects Hub** (`Mu‘āṣara`, `Organisational Behaviour`, `The Divine Reality`, `Al-Hikam al-‘Ata’iyya`).
-- Tapping **Mu‘āṣara** opens its **Chapters** page.
+- Tapping **Mu‘āṣara** opens its **Chapters** page, including **Chapter Two: Man’s Creation** — 5 hadiths on human creation (embryo, Adam, heredity, 360 joints, breastfeeding) with visual labs, ELI10, quizzes and on-device mastered progress, from the PDF prepared by Liyakath PK (16153).
 - Tapping **Chapter 1: Treasures in the Sunnah** launches the full interactive cosmic voyage with all 13 Hadīths, verified Arabic *matn*, grading badges, and live HTML5 Canvas simulations.
 - Tapping **Organisational Behaviour** opens the full 16-week DHIU syllabus (4 parts) with simple analogies, interactive labs, quizzes, cheat sheets, and on-device mastered-week progress.
 - Tapping **Al-Hikam al-‘Ata’iyya** opens Ibn ‘Ata Allah's 40 wisdoms (al-Sharqawi commentary) as 16 simple visual lessons (4 parts) with Arabic sayings, tap labs, quizzes, memory cheats, and on-device mastered-lesson progress.
@@ -28,6 +28,8 @@ dh_guide_pwa/
 │   ├── divine.js       # The Divine Reality interactive learning engine (16 visual labs)
 │   ├── hikam-data.js   # Al-Hikam: 16 lessons, Arabic sayings & quizzes
 │   ├── hikam.js        # Al-Hikam interactive learning engine
+│   ├── mans-data.js    # Mu'asara Man's Creation: 5 hadiths, ELI10 & quizzes
+│   ├── mans.js         # Man's Creation interactive learning engine
 │   └── app.js          # DH Guide Hub router, PWA installer, Audio & Voyage engine
 └── assets/
     ├── hero-earth.png  # Prologue cover backdrop

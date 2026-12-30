@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dh-guide-v16';
+const CACHE_NAME = 'dh-guide-v17';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,8 @@ const CORE_ASSETS = [
   './js/divine.js',
   './js/hikam-data.js',
   './js/hikam.js',
+  './js/mans-data.js',
+  './js/mans.js',
   './js/lock.js',
   './js/app.js',
   './assets/hero-earth.png',

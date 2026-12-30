@@ -324,6 +324,14 @@ function updateHeader() {
     vControls.classList.add('hidden'); vControls.classList.remove('flex');
     pWrap.classList.add('hidden');
     bNav.classList.add('hidden');
+  } else if (state.view === 'mans') {
+    backBtn.classList.remove('hidden');
+    backLbl.textContent = 'Mu‘āṣara';
+    titleEl.textContent = 'Man’s Creation';
+    subEl.textContent = (typeof mansState !== 'undefined' && mansState.overview) ? 'Mu‘āṣara · Chapter Two' : `Hadith ${typeof mansState !== 'undefined' ? mansState.lesson : 1} of 5 · Human Creation`;
+    vControls.classList.add('hidden'); vControls.classList.remove('flex');
+    pWrap.classList.add('hidden');
+    bNav.classList.add('hidden');
   } else if (state.view === 'divine') {
     backBtn.classList.remove('hidden');
     backLbl.textContent = 'Divine Reality';
@@ -377,19 +385,20 @@ window.addEventListener('popstate', () => {
     else if (state.view === 'ob') openSubject('ob');
     else if (state.view === 'divine') openSubject('divine');
     else if (state.view === 'hikam') openSubject('hikam');
+    else if (state.view === 'mans') openSubject('muasara');
     else if (state.view === 'subject') goHome();
     // hub: nothing to do — next Back exits normally
   } finally { dhNavSuppress = false; }
 });
 // OB / Divine detail openers live in ob.js / divine.js — wrap them so
 // entering a week/chapter pushes one history entry (not per week/chapter).
-['openObWeek', 'openDivineChapter', 'openHikamLesson'].forEach(name => {
+['openObWeek', 'openDivineChapter', 'openHikamLesson', 'openMansChapter'].forEach(name => {
   const orig = window[name];
   if (typeof orig !== 'function') return;
   window[name] = function () {
     const before = state.view;
     const result = orig.apply(this, arguments);
-    if (state.view !== before && (state.view === 'ob' || state.view === 'divine')) dhNavPush(state.view);
+    if (state.view !== before && (state.view === 'ob' || state.view === 'divine' || state.view === 'hikam' || state.view === 'mans')) dhNavPush(state.view);
     return result;
   };
 });
@@ -444,6 +453,10 @@ function openChapter(subjectId, chapterId) {
     openDivinePart(pNum);
     return;
   }
+  if (ch.module === 'mans-guide' && typeof openMansChapter === 'function') {
+    openMansChapter();
+    return;
+  }
   if (ch.module === 'hikam-guide' && typeof openHikamPart === 'function') {
     const pNum = Number(String(ch.id).replace('hikam-p', '')) || 1;
     openHikamPart(pNum);
@@ -475,6 +488,8 @@ function renderHub() {
   const obProg = typeof getObProgress === 'function' ? getObProgress() : { count: 0, total: 16, pct: 0 };
   const divineProg = typeof getDivineProgress === 'function' ? getDivineProgress() : { count: 0, total: 16, pct: 0 };
   const hikamProg = typeof getHikamProgress === 'function' ? getHikamProgress() : { count: 0, total: 16, pct: 0 };
+  const mansProg = typeof getMansProgress === 'function' ? getMansProgress() : { count: 0, total: 5, pct: 0 };
+  const muasaraPct = Math.round(((explored + mansProg.count) / (13 + mansProg.total)) * 100);
   const availableCount = SUBJECTS.filter(s => s.status === 'available').length;
 
   stage.innerHTML = `
@@ -502,7 +517,7 @@ function renderHub() {
               <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Live Subjects</div>
             </div>
             <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl px-4 py-3 text-center min-w-[96px]">
-              <div class="text-2xl font-bold text-amber-800">${explored + obProg.count + divineProg.count + hikamProg.count}/${13 + obProg.total + divineProg.total + hikamProg.total}</div>
+              <div class="text-2xl font-bold text-amber-800">${explored + mansProg.count + obProg.count + divineProg.count + hikamProg.count}/${13 + mansProg.total + obProg.total + divineProg.total + hikamProg.total}</div>
               <div class="text-[10px] uppercase tracking-wider text-amber-900/70 font-medium">Items Done</div>
             </div>
           </div>
@@ -549,8 +564,8 @@ function renderHub() {
                 <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${s.tagline}</p>
 
                 ${isLive ? (() => {
-                  const sPct = s.id === 'ob' ? obProg.pct : (s.id === 'divine' ? divineProg.pct : (s.id === 'hikam' ? hikamProg.pct : pct));
-                  const sLabel = s.id === 'ob' ? `${obProg.count} / ${obProg.total} weeks mastered` : (s.id === 'divine' ? `${divineProg.count} / ${divineProg.total} chapters mastered` : (s.id === 'hikam' ? `${hikamProg.count} / ${hikamProg.total} lessons mastered` : `${liveChCount} interactive chapter · ${s.chapters.length} total`));
+                  const sPct = s.id === 'ob' ? obProg.pct : (s.id === 'divine' ? divineProg.pct : (s.id === 'hikam' ? hikamProg.pct : muasaraPct));
+                  const sLabel = s.id === 'ob' ? `${obProg.count} / ${obProg.total} weeks mastered` : (s.id === 'divine' ? `${divineProg.count} / ${divineProg.total} chapters mastered` : (s.id === 'hikam' ? `${hikamProg.count} / ${hikamProg.total} lessons mastered` : `${liveChCount} interactive chapters · ${explored + mansProg.count}/${13 + mansProg.total} done`));
                   return `
                   <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
                     <div class="flex items-center justify-between text-[11px] text-slate-600">
@@ -592,7 +607,8 @@ function renderHub() {
 function renderSubject(subj) {
   const stage = document.getElementById('stage');
   const explored = state.visited.size;
-  const pct = Math.round((explored / 13) * 100);
+  const mansProg = typeof getMansProgress === 'function' ? getMansProgress() : { count: 0, total: 5, pct: 0 };
+  const pct = Math.round(((explored + mansProg.count) / (13 + mansProg.total)) * 100);
 
   stage.innerHTML = `
     <section class="station-enter space-y-6 max-w-5xl mx-auto">
@@ -608,7 +624,7 @@ function renderSubject(subj) {
         </div>
         <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl px-4 py-3 text-center shrink-0 min-w-[122px]">
           <div class="text-2xl font-bold text-[#123c8c]">${pct}%</div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Ch. 1 Progress</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Mu‘āṣara Progress</div>
         </div>
       </div>
 
@@ -953,6 +969,7 @@ document.getElementById('btn-back').addEventListener('click', () => {
   else if (state.view === 'ob') openSubject('ob');
   else if (state.view === 'divine') openSubject('divine');
   else if (state.view === 'hikam') openSubject('hikam');
+  else if (state.view === 'mans') openSubject('muasara');
   else goHome();
 });
 document.getElementById('btn-install').addEventListener('click', handleInstallClick);
@@ -1000,6 +1017,9 @@ window.addEventListener('keydown', e => {
   } else if (state.view === 'hikam' && typeof hikamState !== 'undefined') {
     if (e.key === 'ArrowRight' && hikamState.lesson < HIKAM_LESSONS.length) openHikamLesson(hikamState.lesson + 1);
     if (e.key === 'ArrowLeft' && hikamState.lesson > 1) openHikamLesson(hikamState.lesson - 1);
+  } else if (state.view === 'mans' && typeof mansState !== 'undefined' && !mansState.overview) {
+    if (e.key === 'ArrowRight' && mansState.lesson < MANS_LESSONS.length) openMansLesson(mansState.lesson + 1);
+    if (e.key === 'ArrowLeft' && mansState.lesson > 1) openMansLesson(mansState.lesson - 1);
   }
 });
 
@@ -1049,6 +1069,9 @@ renderHub();
     } else if (state.view === 'hikam' && typeof hikamState !== 'undefined') {
       var l = hikamState.lesson + dir;
       if (l >= 1 && l <= HIKAM_LESSONS.length) openHikamLesson(l);
+    } else if (state.view === 'mans' && typeof mansState !== 'undefined' && !mansState.overview) {
+      var m = mansState.lesson + dir;
+      if (m >= 1 && m <= MANS_LESSONS.length) openMansLesson(m);
     }
   }
 
