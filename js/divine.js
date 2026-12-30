@@ -136,6 +136,7 @@ function renderDivineSubjectPage(subj) {
                 <span class="text-[10px] font-bold uppercase tracking-widest" style="color:${c.accent}">Chapter ${c.chapter}</span>
                 <span class="block font-display text-[20px] font-bold text-[#13223b] leading-tight mt-0.5">${c.title}</span>
                 <span class="block text-xs text-slate-500 mt-1 leading-snug">${c.bigQuestion}</span>
+                <span class="block text-xs font-bold mt-1.5" style="color:${c.accent}">⚡ ${c.cheat}</span>
               </button>`;
             }).join('')}
           </div>
@@ -151,6 +152,30 @@ function renderDivineSubjectPage(subj) {
   stage.querySelectorAll('[data-divine-chapter]').forEach(btn => {
     btn.addEventListener('click', () => openDivineChapter(Number(btn.dataset.divineChapter)));
   });
+}
+
+// ONE LOOK — the whole chapter in one exam picture: key visual + 4 anchors
+// (flow, left→right) + the 1-line cheat. Anchors come only from the
+// chapter's own steps/terms in divine-data.js; no new claims or numbers.
+function divineOneLookHTML(data) {
+  const anchors = (data.look && data.look.length ? data.look : data.steps.map(s => s[0])).slice(0, 5);
+  return `
+    <div class="dv-look" style="--dv:${data.accent}" aria-label="One look exam summary for chapter ${data.chapter}">
+      <div class="dv-look-head">
+        <span>⚡ One look · exam picture</span>
+        <span class="dv-look-ref">${data.ref}</span>
+      </div>
+      <div class="dv-look-body">
+        <div class="dv-look-pic" aria-hidden="true">
+          <span class="dv-look-pic-main">${data.lookPic || data.emoji}</span>
+          <span class="dv-look-pic-q">${data.bigQuestion}</span>
+        </div>
+        <ol class="dv-look-anchors">
+          ${anchors.map((a, i) => `<li><span class="dv-look-num">${i + 1}</span><span>${a}</span>${i % 2 === 0 && i < anchors.length - 1 ? '<span class="dv-look-arrow" aria-hidden="true">➜</span>' : ''}</li>`).join('')}
+        </ol>
+      </div>
+      <div class="dv-look-line">💛 ${data.cheat}${anchors.some(a => a.includes('*')) ? ' <span class="dv-look-note">*as cited in the book, tentatively</span>' : ''}</div>
+    </div>`;
 }
 
 function renderDivineChapter(data) {
@@ -175,6 +200,8 @@ function renderDivineChapter(data) {
           ${isDone ? '✓ Mastered' : 'Mark mastered'}
         </button>
       </div>
+
+      ${divineOneLookHTML(data)}
 
       <div class="divine-stage p-4 sm:p-6" style="--divine-glow:${data.accent}2e">
         <div class="relative z-10 flex items-center justify-between gap-3 pb-3">
@@ -309,654 +336,838 @@ function renderDivineChapter(data) {
     });
   });
 
-  mountDivineVisual(data.visualType, document.getElementById('divine-visual-mount'), document.getElementById('divine-lab-title'));
+  mountDivineVisual(data, document.getElementById('divine-visual-mount'), document.getElementById('divine-lab-title'));
 }
 
 
 // =========================================================================
-// 16 INTERACTIVE VISUAL LABS — one unique lab per chapter, touch-first.
+// 16 CHAPTER-SPECIFIC VISUAL LABS — one unique mechanism per chapter.
+// Standard (from Treasures): the picture IS the argument. Labels live
+// inside the scene, the verdict stamps inside the scene, and the student
+// taps / drags / plays the mechanism itself — never generic quiz buttons.
+// Content: only the chapter's existing steps, terms and lab verdicts.
+// No invented data, percentages or claims. Mobile: touch-action pan-y
+// (vertical scroll always wins), 48px targets, reduced-motion respected.
 // =========================================================================
-function divineLabCaption(text) {
-  // One clear idea per screen: the ELI10 line + "Picture it" below the lab
-  // already carry this, so labs stay visual without a repeated caption box.
-  return '';
-}
+const dvReducedMotion = () => {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+};
+function dvChime(freq) { if (typeof playChime === 'function') playChime(freq); }
 
-function divineChoiceButtons(el, items, panelId, colsClass) {
+// Scene shell: illustrated stage + verdict banner INSIDE the scene.
+function dvScene(el, data, bg, inner, verdict) {
   el.innerHTML = `
-    <div class="grid grid-cols-1 ${colsClass || 'sm:grid-cols-3'} gap-2.5">
-      ${items.map((item, i) => `
-        <button data-divine-choice="${i}" class="divine-choice flex items-center gap-3 text-left rounded-2xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-[#123c8c] hover:shadow-md transition p-4 min-h-[72px]">
-          <span class="text-[28px] leading-none divine-door-face shrink-0">${item.emoji}</span>
-          <span class="min-w-0">
-            <span class="block text-[15px] font-bold text-[#13223b] leading-snug">${item.label}</span>
-            ${item.sub ? `<span class="block text-[13px] text-slate-500 mt-0.5 leading-snug">${item.sub}</span>` : ''}
-          </span>
-        </button>
-      `).join('')}
+    <div class="dv-scene" style="--dv:${data.accent};background:${bg}">
+      <div class="dv-scene-inner">${inner}</div>
+      <div class="dv-verdict" data-dv-verdict aria-live="polite">${verdict}</div>
     </div>
-    <div id="${panelId}" class="hidden rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-[15px] text-slate-700 leading-relaxed"></div>
-  `;
-  const panel = el.querySelector('#' + panelId);
-  el.querySelectorAll('.divine-choice').forEach(btn => {
+    <div class="dv-controls" data-dv-controls></div>`;
+  return el.querySelector('.dv-scene');
+}
+function dvSay(scene, html, good) {
+  const v = scene.querySelector('[data-dv-verdict]');
+  v.innerHTML = html;
+  v.classList.toggle('dv-verdict-good', good === true);
+  v.classList.toggle('dv-verdict-bad', good === false);
+  v.classList.remove('dv-stamp-in'); void v.offsetWidth; v.classList.add('dv-stamp-in');
+}
+// Explored tracker: dots + final stamp when every node has been touched.
+function dvTracker(scene, total, finalHTML) {
+  const seen = new Set();
+  const dots = document.createElement('div');
+  dots.className = 'dv-dots';
+  dots.setAttribute('aria-hidden', 'true');
+  dots.innerHTML = Array.from({ length: total }, () => '<span class="dv-dot"></span>').join('');
+  scene.appendChild(dots);
+  return (i) => {
+    seen.add(i);
+    dots.querySelectorAll('.dv-dot').forEach((d, j) => d.classList.toggle('dv-dot-on', j < seen.size));
+    if (seen.size === total && finalHTML) {
+      scene.classList.add('dv-complete');
+      setTimeout(() => { if (scene.isConnected) dvSay(scene, finalHTML, true); }, dvReducedMotion() ? 0 : 900);
+    }
+    return seen.size;
+  };
+}
+function dvNode(i, icon, label, sub, cls) {
+  return `<button type="button" class="dv-node ${cls || ''}" data-dv-node="${i}" aria-label="${label}">
+    <span class="dv-node-icon" aria-hidden="true">${icon}</span>
+    <span class="dv-node-label">${label}</span>
+    ${sub ? `<span class="dv-node-sub">${sub}</span>` : ''}
+    <span class="dv-node-stamp" data-dv-stamp aria-hidden="true"></span>
+  </button>`;
+}
+function dvWireNodes(scene, items, onPick) {
+  const track = dvTracker(scene, items.length, items.final || null);
+  scene.querySelectorAll('[data-dv-node]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const item = items[Number(btn.dataset.divineChoice)];
-      el.querySelectorAll('.divine-choice').forEach(b => b.classList.remove('ring-2', 'ring-[#123c8c]', 'bg-white', 'shadow-md', 'open'));
-      btn.classList.add('ring-2', 'ring-[#123c8c]', 'bg-white', 'shadow-md');
-      panel.classList.remove('hidden');
-      panel.innerHTML = item.verdict;
-      panel.classList.remove('divine-verdict'); void panel.offsetWidth; panel.classList.add('divine-verdict');
-      btn.classList.toggle('open', true);
-      panel.className = `rounded-2xl border p-4 text-sm leading-relaxed ${item.good ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`;
-      if (typeof playChime === 'function') playChime(item.good ? 587.33 : 330);
+      const i = Number(btn.dataset.dvNode);
+      const item = items[i];
+      scene.querySelectorAll('[data-dv-node]').forEach(b => b.classList.remove('dv-node-active'));
+      btn.classList.add('dv-node-active', 'dv-node-seen');
+      const stamp = btn.querySelector('[data-dv-stamp]');
+      if (stamp && item.stamp) {
+        stamp.textContent = item.stamp;
+        stamp.className = 'dv-node-stamp dv-stamp-show ' + (item.good ? 'dv-stamp-good' : 'dv-stamp-bad');
+      }
+      dvSay(scene, item.verdict, item.good);
+      dvChime(item.good ? 587.33 : 330);
+      track(i);
+      if (onPick) onPick(i, item, btn);
     });
   });
-  return panel;
+  return track;
+}
+function dvPlayButton(el, label, steps, interval) {
+  const controls = el.querySelector('[data-dv-controls]');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dv-play';
+  btn.textContent = '▶ ' + label;
+  controls.appendChild(btn);
+  let timer = null;
+  const stop = () => { if (timer) clearInterval(timer); timer = null; btn.textContent = '▶ ' + label; };
+  btn.addEventListener('click', () => {
+    if (timer) { stop(); return; }
+    let i = 0;
+    if (dvReducedMotion()) { steps.forEach(s => s()); return; }
+    btn.textContent = '⏸ Pause';
+    steps[i++]();
+    timer = setInterval(() => {
+      if (!btn.isConnected || i >= steps.length) { stop(); return; }
+      steps[i++]();
+      if (i >= steps.length) stop();
+    }, interval || 1300);
+  });
+  return btn;
+}
+function dvSlider(el, label, left, right, value) {
+  const controls = el.querySelector('[data-dv-controls]');
+  const wrap = document.createElement('label');
+  wrap.className = 'dv-slider-wrap';
+  wrap.innerHTML = `<span class="dv-slider-label">${label}</span>
+    <input type="range" min="0" max="100" value="${value}" class="divine-range dv-slider" aria-label="${label}" />
+    <span class="dv-slider-ends"><span>${left}</span><span>${right}</span></span>`;
+  controls.appendChild(wrap);
+  return wrap.querySelector('input');
 }
 
-function mountDivineVisual(type, el, titleEl) {
+function mountDivineVisual(data, el, titleEl) {
   if (!el) return;
   const map = {
-    'claim-sorter': renderDivineVisClaimSorter,
-    'four-lamps': renderDivineVisFourLamps,
-    'blindfold-tester': renderDivineVisBlindfold,
-    'fitrah-compass': renderDivineVisFitrah,
-    'three-doors': renderDivineVisThreeDoors,
-    'domino-chain': renderDivineVisDomino,
-    'red-experience': renderDivineVisRed,
-    'fine-tuning-dials': renderDivineVisDials,
-    'morality-compass': renderDivineVisMorality,
-    'one-source': renderDivineVisOneSource,
-    'pixel-picture': renderDivineVisPixel,
-    'science-toolbox': renderDivineVisToolbox,
-    'testimony-layers': renderDivineVisTestimony,
-    'prophet-cards': renderDivineVisProphet,
-    'free-slave': renderDivineVisFreeSlave,
-    'heart-journey': renderDivineVisHeart,
+    'claim-sorter': dvLab1Signposts,
+    'four-lamps': dvLab2Lamps,
+    'blindfold-tester': dvLab3Taxi,
+    'fitrah-compass': dvLab4Compass,
+    'three-doors': dvLab5Doors,
+    'domino-chain': dvLab6Dominoes,
+    'red-experience': dvLab7Camera,
+    'fine-tuning-dials': dvLab8Dials,
+    'morality-compass': dvLab9Sort,
+    'one-source': dvLab10Kings,
+    'pixel-picture': dvLab11Pixel,
+    'science-toolbox': dvLab12Toolbox,
+    'testimony-layers': dvLab13Layers,
+    'prophet-cards': dvLab14Journey,
+    'free-slave': dvLab15Ropes,
+    'heart-journey': dvLab16Path,
   };
-  if (map[type]) map[type](el, titleEl);
-  else el.innerHTML = divineLabCaption('Visual lab coming soon for this chapter.');
+  if (map[data.visualType]) map[data.visualType](el, titleEl, data);
+  else el.innerHTML = '<p class="text-sm text-slate-500">Visual lab coming soon for this chapter.</p>';
 }
 
-// Ch 1 — sort the three meanings of atheism
-function renderDivineVisClaimSorter(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Which sign?';
-  const wrap = document.createElement('div');
-  wrap.className = 'space-y-4';
-  el.appendChild(wrap);
-  divineChoiceButtons(wrap, [
-    { emoji: '🪧', label: '“God definitely does not exist.”', sub: 'A strong, certain claim', good: false,
-      verdict: '<strong>Strong claim.</strong> This person owes evidence — certainty without proof is just a loud opinion. The rest of the book tests whether that evidence exists.' },
-    { emoji: '🤔', label: '“I am not convinced yet.”', sub: 'Unsure, still looking', good: true,
-      verdict: '<strong>Honest uncertainty.</strong> This is closer to agnosticism. A fair listener must accept a good argument if one arrives — so let us examine the arguments.' },
-    { emoji: '🚶', label: '“I just live without thinking about God.”', sub: 'No claim, just habit', good: false,
-      verdict: '<strong>No argument yet.</strong> Living as if something is false does not make it false. The mirage feels real until you walk closer.' },
-  ], 'divine-claim-panel');
-  el.insertAdjacentHTML('beforeend', divineLabCaption('Before debating, sort the claim. Certain, unsure, or unbothered — each needs a different answer.'));
-}
-
-// Ch 2 — four lamps with / without God
-function renderDivineVisFourLamps(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Four lamps';
-  const lamps = [
-    { emoji: '🌅', name: 'Hope', on: 'Final justice is coming; wrongs will be made right.', off: 'No final justice — hope is only a wish.' },
-    { emoji: '💎', name: 'Value', on: 'Humans have God-given worth that cannot be voted away.', off: 'Value becomes preference: matter that happens to feel.' },
-    { emoji: '🎯', name: 'Purpose', on: 'We were made to know and worship our Creator.', off: 'Purpose is invented for a while, then ends at death.' },
-    { emoji: '😊', name: 'Happiness', on: 'Knowing why we exist gives deep, lasting peace.', off: 'Pleasure now, but it fades when deep questions return.' },
+// Ch 1 — MIRAGE SIGNPOSTS: three claims stand in the desert; tap a sign,
+// the mirage-water either holds or vanishes and the burden stamps on it.
+function dvLab1Signposts(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Which sign are they holding?';
+  const items = [
+    { icon: '🪧', label: '“God definitely does not exist.”', sub: 'certain claim', stamp: '⚖️ EVIDENCE OWED', good: false,
+      verdict: '<strong>Strong claim, strong proof owed.</strong> Certainty without evidence is just a loud opinion — the book tests whether that evidence exists.' },
+    { icon: '🤔', label: '“I am not convinced yet.”', sub: 'unsure, still looking', stamp: '👂 LISTEN FAIRLY', good: true,
+      verdict: '<strong>Honest uncertainty</strong> — closer to agnosticism. A fair listener accepts a good argument if one arrives. So examine the arguments.' },
+    { icon: '🚶', label: '“I just live without thinking about God.”', sub: 'habit, no claim', stamp: '🌫️ NO ARGUMENT', good: false,
+      verdict: '<strong>No argument yet.</strong> Living as if something is false does not make it false. A mirage feels real until you walk closer.' },
   ];
-  el.innerHTML = `
-    <div class="flex flex-wrap gap-2">
-      <button id="divine-lamps-on" class="px-4 py-2.5 rounded-xl bg-[#123c8c] text-white text-sm font-bold min-h-[44px]">With God — plug in 🔌</button>
-      <button id="divine-lamps-off" class="px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-sm font-bold min-h-[44px]">Without God — unplug</button>
-    </div>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      ${lamps.map((l, i) => `
-        <div class="divine-lamp rounded-2xl border p-4 text-center transition-all duration-500 bg-amber-50 border-amber-200" data-lamp="${i}">
-          <div class="text-4xl divine-lamp-emoji">${l.emoji}</div>
-          <div class="font-display text-xl font-bold text-[#13223b] mt-1">${l.name}</div>
-          <p class="text-[13px] text-slate-600 leading-snug mt-1 divine-lamp-text">${l.on}</p>
-        </div>
-      `).join('')}
-    </div>
-    ${divineLabCaption('Feelings can glow on a dying battery. Tzortzis asks what the lamps are plugged into.')}
-  `;
-  const setLamps = (on) => {
-    el.querySelectorAll('.divine-lamp').forEach((card, i) => {
-      card.className = `divine-lamp rounded-2xl border p-4 text-center transition-all duration-500 ${on ? 'bg-amber-50 border-amber-200 shadow-[0_0_24px_rgba(245,197,66,0.35)]' : 'bg-slate-100 border-slate-200 opacity-60 grayscale'}`;
-      card.querySelector('.divine-lamp-text').textContent = on ? lamps[i].on : lamps[i].off;
-      card.querySelector('.divine-lamp-emoji').textContent = on ? lamps[i].emoji : '🕯️';
-    });
-    if (typeof playChime === 'function') playChime(on ? 659.25 : 262);
+  items.final = '🏜️ <strong>All three signs named.</strong> Certain, unsure, or unbothered — each needs a different answer. Name the claim first.';
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#bae6fd 0%,#fef3c7 55%,#fde68a 78%,#f59e0b33 100%)',
+    `<div class="dv-scene-tag">🏜️ The mirage · tap each signpost</div>
+     <div class="dv-grid3 dv-signposts">${items.map((it, i) => dvNode(i, it.icon, it.label, it.sub, 'dv-signpost')).join('')}</div>
+     <div class="dv-mirage" aria-hidden="true"><span>💧 looks like water…</span></div>`,
+    '👆 Tap a signpost. Which claim is this person really making?');
+  dvWireNodes(scene, items, (i) => {
+    scene.querySelector('.dv-mirage span').textContent =
+      i === 1 ? '🚶 walking closer — let us look properly' : '🌫️ walk closer… the “water” was never tested';
+  });
+}
+
+// Ch 2 — FOUR LAMPS ON ONE SOCKET: unplug the source and every lamp dies
+// together; tap a lamp to read what it loses. Play = unplug → plug back.
+function dvLab2Lamps(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Four lamps, one source';
+  const lamps = [
+    { icon: '🌅', label: 'Hope', on: 'Final justice is coming; wrongs will be made right.', off: 'No final justice — hope is only a wish.' },
+    { icon: '💎', label: 'Value', on: 'God-given worth that cannot be voted away.', off: 'Value becomes preference: matter that happens to feel.' },
+    { icon: '🎯', label: 'Purpose', on: 'Made to know and worship our Creator.', off: 'Purpose is invented for a while, then ends at death.' },
+    { icon: '😊', label: 'Happiness', on: 'Knowing why we exist gives lasting peace.', off: 'Pleasure now, fading when deep questions return.' },
+  ];
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#1e293b 0%,#334155 70%,#0f172a 100%)',
+    `<div class="dv-scene-tag dv-tag-dark">🔌 One socket feeds all four · tap a lamp</div>
+     <div class="dv-cord" aria-hidden="true"></div>
+     <div class="dv-grid4">${lamps.map((l, i) => dvNode(i, '💡', l.label, l.icon, 'dv-lamp-node')).join('')}</div>
+     <button type="button" class="dv-socket" data-dv-socket aria-label="Toggle the source">🔌 <span>With God — plugged in</span></button>`,
+    '💡 All four glow. The book asks: what are they plugged into? Tap the socket to unplug.');
+  let plugged = true;
+  const socket = scene.querySelector('[data-dv-socket]');
+  const setPower = (on) => {
+    plugged = on;
+    scene.classList.toggle('dv-power-off', !on);
+    socket.innerHTML = on ? '🔌 <span>With God — plugged in</span>' : '🔌 <span>Without God — unplugged</span>';
+    scene.querySelectorAll('.dv-lamp-node .dv-node-icon').forEach(n => { n.textContent = on ? '💡' : '🕯️'; });
+    dvSay(scene, on
+      ? '✨ <strong>Plugged in:</strong> hope, value, purpose and happiness have a source that does not die.'
+      : '🌑 <strong>Unplugged:</strong> the lamps may glow a while on a dying battery — bright now is not the same as grounded.', on);
+    dvChime(on ? 659.25 : 262);
   };
-  el.querySelector('#divine-lamps-on').addEventListener('click', () => setLamps(true));
-  el.querySelector('#divine-lamps-off').addEventListener('click', () => setLamps(false));
-  setLamps(true);
+  socket.addEventListener('click', () => setPower(!plugged));
+  const track = dvTracker(scene, lamps.length,
+    '🔌 <strong>Four lamps, one source.</strong> Feelings can glow on a dying battery — the chapter asks what grounds them.');
+  scene.querySelectorAll('[data-dv-node]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.dvNode);
+      scene.querySelectorAll('[data-dv-node]').forEach(b => b.classList.remove('dv-node-active'));
+      btn.classList.add('dv-node-active', 'dv-node-seen');
+      dvSay(scene, `${lamps[i].icon} <strong>${lamps[i].label}:</strong> ${plugged ? lamps[i].on : lamps[i].off}`, plugged);
+      dvChime(plugged ? 587.33 : 330);
+      track(i);
+    });
+  });
+  dvPlayButton(el, 'Unplug → plug in', [() => setPower(false), () => setPower(true)], 1600);
 }
 
-// Ch 3 — self-defeating statement tester
-function renderDivineVisBlindfold(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Blindfold test';
-  const wrap = document.createElement('div');
-  wrap.className = 'space-y-4';
-  el.appendChild(wrap);
-  divineChoiceButtons(wrap, [
-    { emoji: '🚕', label: '“Blind matter made my reason, and my reason proves it.”', sub: 'Tap to test', good: false,
-      verdict: '<strong>Blindfold on.</strong> If reason is a product of blind survival chemistry, why trust its conclusions about truth? The claim saws off the branch it sits on.' },
-    { emoji: '👁️', label: '“A Wise Creator gave me reason to find truth.”', sub: 'Tap to test', good: true,
-      verdict: '<strong>Eyes open.</strong> Reason has a rational source, so trusting reason makes sense. The driver can see the road.' },
-    { emoji: '🗣️', label: '“No statement can ever be trusted.”', sub: 'Tap to test', good: false,
-      verdict: '<strong>Self-defeating.</strong> If no statement can be trusted, neither can this one. Some claims destroy themselves the moment you believe them.' },
-  ], 'divine-blindfold-panel');
-  el.insertAdjacentHTML('beforeend', divineLabCaption('A worldview must explain the mind using it. Blind processes struggle to explain seeing reason.'));
+// Ch 3 — BLINDFOLD TAXI: the road is premises → conclusion; choose the
+// driver and watch the taxi drive straight, veer, or loop on itself.
+function dvLab3Taxi(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Would you ride with this driver?';
+  const items = [
+    { icon: '🙈', label: '“Blind matter made my reason — and my reason proves it.”', stamp: '🌀 SELF-DEFEATING', good: false,
+      verdict: '<strong>Blindfold on.</strong> Survival chemistry aims to survive, not to find truth — so why trust its conclusions? The claim saws off the branch it sits on.' },
+    { icon: '👁️', label: '“A Wise Creator gave me reason to find truth.”', stamp: '✅ EYES OPEN', good: true,
+      verdict: '<strong>Eyes open.</strong> Reason has a rational source, so trusting reason makes sense. The driver can see the road home.' },
+    { icon: '🗣️', label: '“No statement can ever be trusted.”', stamp: '🌀 DESTROYS ITSELF', good: false,
+      verdict: '<strong>Self-defeating.</strong> If no statement can be trusted, neither can this one.' },
+  ];
+  items.final = '🚕 <strong>Blind matter, seeing mind?</strong> A worldview must explain the mind using it.';
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#dbeafe 0%,#eff6ff 55%,#cbd5e1 100%)',
+    `<div class="dv-scene-tag">🛣️ Premises ➜ conclusion · choose the driver</div>
+     <div class="dv-road" aria-hidden="true">
+       <span class="dv-road-label dv-road-start">premises</span>
+       <span class="dv-taxi" data-dv-taxi>🚕</span>
+       <span class="dv-road-label dv-road-end">🏠 conclusion</span>
+     </div>
+     <div class="dv-grid3">${items.map((it, i) => dvNode(i, it.icon, it.label, '', 'dv-driver')).join('')}</div>`,
+    '👆 Tap a driver. Can this taxi be trusted to reach home?');
+  const taxi = scene.querySelector('[data-dv-taxi]');
+  dvWireNodes(scene, items, (i) => {
+    taxi.className = 'dv-taxi ' + (i === 1 ? 'dv-taxi-home' : i === 0 ? 'dv-taxi-veer' : 'dv-taxi-loop');
+    taxi.textContent = i === 1 ? '🚕' : '🚕💨';
+  });
 }
 
-// Ch 4 — fitrah compass with distraction slider
-function renderDivineVisFitrah(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Fitrah compass';
-  el.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-      <div class="flex justify-center">
-        <svg viewBox="0 0 200 200" class="w-48 h-48 max-w-full" role="img" aria-label="Compass">
-          <circle cx="100" cy="100" r="88" fill="#f8fafc" stroke="#cbd5e1" stroke-width="3"/>
-          <circle cx="100" cy="100" r="70" fill="white" stroke="#e2e8f0"/>
-          <text x="100" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="#123c8c">GOD</text>
-          <text x="100" y="178" text-anchor="middle" font-size="11" fill="#94a3b8">distraction</text>
-          <g id="divine-needle" style="transform-origin:100px 100px; transition:transform .6s cubic-bezier(.34,1.56,.64,1)">
-            <polygon points="100,42 110,100 90,100" fill="#b88e28"/>
-            <polygon points="100,158 110,100 90,100" fill="#94a3b8"/>
-          </g>
-          <circle cx="100" cy="100" r="9" fill="#123c8c"/>
-        </svg>
-      </div>
-      <div class="space-y-3">
-        <label class="block text-sm font-bold text-[#13223b]">Noise &amp; distraction around the compass
-          <input id="divine-fitrah-slider" type="range" min="0" max="100" value="75" class="w-full mt-2 divine-range min-h-[44px]" />
-        </label>
-        <div id="divine-fitrah-readout" class="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-slate-700 leading-relaxed"></div>
-        <button id="divine-fitrah-clear" class="px-4 py-2.5 rounded-xl bg-[#123c8c] text-white text-sm font-bold min-h-[44px]">Quiet the noise — reflect 🌙</button>
-      </div>
-    </div>
-    ${divineLabCaption('Magnets can disturb a compass without deleting north. Fitrah points to God; distraction just makes it wobble.')}
-  `;
-  const slider = el.querySelector('#divine-fitrah-slider');
-  const needle = el.querySelector('#divine-needle');
-  const readout = el.querySelector('#divine-fitrah-readout');
+// Ch 4 — FITRAH COMPASS: drag the noise away; magnets labelled with the
+// distractions pull the needle, north never moves. Basic-truth chips ring it.
+function dvLab4Compass(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Slide the noise away';
+  const scene = dvScene(el, data,
+    'radial-gradient(90% 90% at 50% 0%,#e0f2fe 0%,#f0f9ff 55%,#fef9c3 100%)',
+    `<div class="dv-scene-tag">🧭 Built-in compass · north never moves</div>
+     <div class="dv-compass-wrap">
+       <span class="dv-magnet dv-magnet-a" aria-hidden="true">🧲 hurry</span>
+       <span class="dv-magnet dv-magnet-b" aria-hidden="true">🧲 peer pressure</span>
+       <svg viewBox="0 0 200 200" class="dv-compass" role="img" aria-label="Fitrah compass pointing to God">
+         <circle cx="100" cy="100" r="88" fill="#fff" stroke="#bae6fd" stroke-width="3"/>
+         <circle cx="100" cy="100" r="68" fill="#f8fafc" stroke="#e2e8f0"/>
+         <text x="100" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#0369a1">GOD</text>
+         <text x="100" y="180" text-anchor="middle" font-size="11" fill="#94a3b8">distraction</text>
+         <g data-dv-needle style="transform-origin:100px 100px">
+           <polygon points="100,40 111,100 89,100" fill="#b88e28"/>
+           <polygon points="100,160 111,100 89,100" fill="#94a3b8"/>
+         </g>
+         <circle cx="100" cy="100" r="9" fill="#0369a1"/>
+       </svg>
+       <span class="dv-magnet dv-magnet-c" aria-hidden="true">🧲 habit</span>
+     </div>
+     <div class="dv-chip-row">
+       ${['⏳ yesterday is real', '🧠 other minds exist', '🌍 outer world is real', '🧒 children lean to a Maker*']
+         .map((c, i) => `<button type="button" class="dv-chip" data-dv-chip="${i}">${c}</button>`).join('')}
+     </div>`,
+    '🧲 Drag the noise down. Magnets disturb a compass — they do not delete north.');
+  const needle = scene.querySelector('[data-dv-needle]');
+  const slider = dvSlider(el, 'Noise & distraction around the compass', 'quiet reflection 🌙', 'loud noise 🧲', 75);
   const update = () => {
     const noise = Number(slider.value);
-    const angle = Math.round((noise / 100) * 140 - 20);
-    needle.style.transform = `rotate(${angle}deg)`;
-    readout.innerHTML = noise > 55
-      ? '🧲 <strong>Too much noise:</strong> peer pressure, habits and hurry pull the needle away. The compass is disturbed — not destroyed.'
+    needle.style.transform = `rotate(${Math.round((noise / 100) * 140 - 20)}deg)`;
+    scene.classList.toggle('dv-quiet', noise <= 20);
+    dvSay(scene, noise > 55
+      ? '🧲 <strong>Too much noise:</strong> hurry, habits and peer pressure pull the needle away. Disturbed — not destroyed.'
       : noise > 20
         ? '🌤️ <strong>Clearing:</strong> as noise falls, the needle swings back toward its natural direction.'
-        : '🧭 <strong>Clear:</strong> in quiet reflection the fitrah points steadily to its Creator.';
+        : '🧭 <strong>Clear:</strong> in quiet reflection the fitrah points steadily to its Creator. Who must prove the compass broken? The doubter.',
+      noise <= 20);
   };
   slider.addEventListener('input', update);
-  el.querySelector('#divine-fitrah-clear').addEventListener('click', () => {
-    slider.value = '5';
-    update();
-    if (typeof playChime === 'function') playChime(659.25);
+  const chipText = [
+    '⏳ <strong>Basic truth:</strong> you do not prove yesterday before believing it.',
+    '🧠 <strong>Basic truth:</strong> you trust other minds exist without proof first.',
+    '🌍 <strong>Basic truth:</strong> the outer world is clear without proof first.',
+    '🧒 <strong>As the book cites, tentatively:</strong> child studies lean toward a Maker. Islam names this disposition <em>fitrah</em>.',
+  ];
+  scene.querySelectorAll('[data-dv-chip]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      scene.querySelectorAll('[data-dv-chip]').forEach(c => c.classList.remove('dv-chip-on'));
+      chip.classList.add('dv-chip-on');
+      dvSay(scene, chipText[Number(chip.dataset.dvChip)], true);
+      dvChime(587.33);
+    });
   });
   update();
 }
 
-// Ch 5 — three doors
-function renderDivineVisThreeDoors(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Three doors';
-  const wrap = document.createElement('div');
-  wrap.className = 'space-y-4';
-  el.appendChild(wrap);
-  divineChoiceButtons(wrap, [
-    { emoji: '🚪', label: 'Door 1: From Nothing', sub: 'Absolutely nothing made everything', good: false,
-      verdict: '<strong>Locked by logic.</strong> Nothing has no power, no energy, no potential to produce a universe. From nothing, nothing comes.' },
-    { emoji: '🪞', label: 'Door 2: It Made Itself', sub: 'The universe created itself', good: false,
+// Ch 5 — THREE DOORS in a sealed room: tap a door and it swings open on
+// its verdict — logic lock or light. The desk waits behind the question.
+function dvLab5Doors(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Open each door';
+  const items = [
+    { icon: '🌌', label: 'Door 1 · From Nothing', sub: 'nothing made everything', stamp: '🔒 LOGIC LOCK', good: false,
+      verdict: '<strong>Locked by logic.</strong> Nothing has no power, no energy, no potential. From nothing, nothing comes.' },
+    { icon: '🪞', label: 'Door 2 · It Made Itself', sub: 'self-created', stamp: '🔒 LOGIC LOCK', good: false,
       verdict: '<strong>Locked by logic.</strong> To create itself it must exist before it exists — a contradiction.' },
-    { emoji: '✨', label: 'Door 3: The Uncreated Creator', sub: 'Eternal, powerful, knowing, willing', good: true,
-      verdict: '<strong>Open.</strong> This is the Qur’an’s reasoning in 52:35–36 (paraphrased): not from nothing, not self-created — created by the Uncreated.' },
-  ], 'divine-doors-panel');
-  el.insertAdjacentHTML('beforeend', divineLabCaption('A desk in a sealed room needs a maker. A universe needs one far more.'));
+    { icon: '✨', label: 'Door 3 · Uncreated Creator', sub: 'eternal, knowing, willing', stamp: '✅ OPEN', good: true,
+      verdict: '<strong>Open.</strong> Qur’an 52:35–36 (paraphrased): not from nothing, not self-created — created by the Uncreated.' },
+  ];
+  items.final = '🚪 <strong>Not nothing. Not itself. Created.</strong> A desk in a sealed room needs a maker — a universe far more.';
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#0c2963 0%,#123c8c 60%,#1e4fae 100%)',
+    `<div class="dv-scene-tag dv-tag-dark">🪑 A desk in a sealed room… who placed it?</div>
+     <div class="dv-grid3 dv-doors">${items.map((it, i) => `
+       <button type="button" class="dv-door" data-dv-node="${i}" aria-label="${it.label}">
+         <span class="dv-door-behind" aria-hidden="true">${it.good ? '✨☀️' : '🚫'}</span>
+         <span class="dv-door-face">
+           <span class="dv-node-icon" aria-hidden="true">${it.icon}</span>
+           <span class="dv-node-label">${it.label}</span>
+           <span class="dv-node-sub">${it.sub}</span>
+           <span class="dv-door-knob" aria-hidden="true">●</span>
+         </span>
+         <span class="dv-node-stamp" data-dv-stamp aria-hidden="true"></span>
+       </button>`).join('')}
+     </div>`,
+    '👆 Tap each door. Only one does not break logic.');
+  dvWireNodes(scene, items, (i, item, btn) => btn.classList.add('dv-door-open'));
 }
 
-// Ch 6 — domino chain animation
-function renderDivineVisDomino(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Domino chain';
-  const count = 7;
-  el.innerHTML = `
-    <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 overflow-hidden">
-      <div class="flex items-end justify-between gap-1 sm:gap-2 min-h-[110px] px-1">
-        <div class="text-center shrink-0">
-          <div class="text-3xl">☀️</div>
-          <div class="text-[11px] font-bold text-[#b88e28] leading-tight">Necessary<br/>Independent</div>
-        </div>
-        ${Array.from({ length: count }, (_, i) => `
-          <div class="divine-domino shrink-0 w-4 sm:w-6 h-20 sm:h-24 rounded-md shadow-sm" data-domino="${i}"
-               style="background:linear-gradient(180deg,#2563eb,#123c8c); transform-origin:bottom right; transition:transform .45s ease-in"></div>
-        `).join('')}
-        <div class="text-center shrink-0">
-          <div class="text-3xl">🌍</div>
-          <div class="text-[11px] font-bold text-slate-500 leading-tight">You &amp;<br/>the world</div>
-        </div>
-      </div>
-      <div id="divine-domino-status" class="text-center text-sm text-slate-600 mt-3">Every domino is dependent — it falls only if pushed. Tap the button.</div>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <button id="divine-domino-push" class="px-4 py-2.5 rounded-xl bg-[#123c8c] text-white text-sm font-bold min-h-[44px]">Push from the Source ▶</button>
-      <button id="divine-domino-reset" class="px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-sm font-bold min-h-[44px]">Stand them up again</button>
-      <button id="divine-domino-endless" class="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-bold min-h-[44px]">Try: endless chain, no source</button>
-    </div>
-    ${divineLabCaption('Borrowed existence needs a lender. Dependent things point to One who depends on nothing.')}
-  `;
-  const dominoes = Array.from(el.querySelectorAll('.divine-domino'));
-  const status = el.querySelector('#divine-domino-status');
-  const reset = () => {
-    dominoes.forEach(d => { d.style.transform = 'rotate(0deg)'; });
-    status.textContent = 'Every domino is dependent — it falls only if pushed. Tap the button.';
-  };
-  el.querySelector('#divine-domino-reset').addEventListener('click', reset);
-  el.querySelector('#divine-domino-endless').addEventListener('click', () => {
+// Ch 6 — DOMINO DEPENDENCY: labelled dependent dominoes fall only from
+// the Independent Source; try the endless chain and nothing moves.
+function dvLab6Dominoes(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Push the dominoes';
+  const count = 6;
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#e0f2fe 0%,#f8fafc 65%,#e2e8f0 100%)',
+    `<div class="dv-scene-tag">🁢 Every domino = dependent · it falls only if pushed</div>
+     <div class="dv-domino-row" aria-hidden="true">
+       <span class="dv-domino-end"><span class="dv-domino-end-icon">☀️</span><span>Necessary<br/>Independent</span></span>
+       ${Array.from({ length: count }, (_, i) => `<span class="dv-domino" data-dv-domino="${i}"><span>depends</span></span>`).join('')}
+       <span class="dv-domino-end"><span class="dv-domino-end-icon">🌍</span><span>You &amp;<br/>the world</span></span>
+     </div>`,
+    '👆 Press Play: existence is passed hand to hand. Or try the endless chain with no source.');
+  const dominoes = [...scene.querySelectorAll('[data-dv-domino]')];
+  const reset = () => dominoes.forEach(d => d.classList.remove('dv-domino-fall', 'dv-domino-grey'));
+  const push = () => {
     reset();
-    status.innerHTML = '♾️ <strong>Nothing falls.</strong> An endless row of borrowers never supplies the first push — existence is never explained.';
-    if (typeof playChime === 'function') playChime(262);
-  });
-  el.querySelector('#divine-domino-push').addEventListener('click', () => {
-    reset();
-    status.textContent = 'The Independent Source gives existence; each dependent thing passes it on…';
+    dvSay(scene, '☀️ The Independent Source gives existence; each dependent thing passes it on…', true);
     dominoes.forEach((d, i) => {
       setTimeout(() => {
         if (!d.isConnected) return;
-        d.style.transform = 'rotate(62deg)';
-        if (typeof playChime === 'function') playChime(330 + i * 40);
+        d.classList.add('dv-domino-fall');
+        dvChime(330 + i * 40);
         if (i === dominoes.length - 1) {
-          status.innerHTML = '🌍 <strong>It reaches you.</strong> Your existence is received, moment by moment, from the Necessary Being.';
+          scene.classList.add('dv-complete');
+          dvSay(scene, '🌍 <strong>It reaches you.</strong> Borrowed existence needs a lender who depends on nothing — the Necessary Being.', true);
         }
-      }, 220 * (i + 1));
+      }, dvReducedMotion() ? 0 : 240 * (i + 1));
+    });
+  };
+  dvPlayButton(el, 'Push from the Source', [push], 100);
+  const controls = el.querySelector('[data-dv-controls]');
+  const endless = document.createElement('button');
+  endless.type = 'button';
+  endless.className = 'dv-play dv-play-alt';
+  endless.textContent = '♾️ Try: endless chain, no source';
+  endless.addEventListener('click', () => {
+    reset();
+    dominoes.forEach(d => d.classList.add('dv-domino-grey'));
+    dvSay(scene, '♾️ <strong>Nothing falls.</strong> An endless row of borrowers never supplies the first push — existence is never explained.', false);
+    dvChime(262);
+  });
+  controls.appendChild(endless);
+  const stand = document.createElement('button');
+  stand.type = 'button';
+  stand.className = 'dv-play dv-play-alt';
+  stand.textContent = '↺ Stand them up';
+  stand.addEventListener('click', () => { reset(); scene.classList.remove('dv-complete'); dvSay(scene, '🁢 Standing again — every domino still dependent, still waiting for a push.', null); });
+  controls.appendChild(stand);
+}
+
+// Ch 7 — CAMERA vs YOU: one slider recolours both panels; the camera's
+// numbers change, your inner glow changes. That gap is the hard problem.
+function dvLab7Camera(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Camera vs you';
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#fff1f2 0%,#fff 60%,#f0fdfa 100%)',
+    `<div class="dv-scene-tag">🎨 Slide the colour — watch both sides</div>
+     <div class="dv-split">
+       <div class="dv-split-side">
+         <div class="dv-split-head">📷 Camera · records</div>
+         <div class="dv-colour-box" data-dv-cam style="background:#dc2626"><span data-dv-rgb>RGB(220, 38, 38)</span></div>
+         <div class="dv-split-foot">stores numbers · feels nothing</div>
+       </div>
+       <div class="dv-split-vs" aria-hidden="true">≠</div>
+       <div class="dv-split-side">
+         <div class="dv-split-head">🧒 You · experience</div>
+         <div class="dv-colour-box dv-feel-box" data-dv-feel style="background:#dc2626"><span data-dv-feel-icon>🍎</span></div>
+         <div class="dv-split-foot" data-dv-feel-text>redness, sweetness, joy — from inside</div>
+       </div>
+     </div>
+     <div class="dv-chip-row">
+       <button type="button" class="dv-chip" data-dv-chip="0">🧠 brain map = feeling?</button>
+       <button type="button" class="dv-chip" data-dv-chip="1">💓 “what it is like” to be you</button>
+       <button type="button" class="dv-chip" data-dv-chip="2">✨ book’s conclusion</button>
+     </div>`,
+    '🎨 Drag the slider. Both boxes change — only one of them feels it.');
+  const cam = scene.querySelector('[data-dv-cam]');
+  const rgb = scene.querySelector('[data-dv-rgb]');
+  const feel = scene.querySelector('[data-dv-feel]');
+  const feelIcon = scene.querySelector('[data-dv-feel-icon]');
+  const feelText = scene.querySelector('[data-dv-feel-text]');
+  const stops = [
+    { rgb: [220, 38, 38], icon: '🍎', feel: 'redness, sweetness, joy — from inside' },
+    { rgb: [234, 88, 12], icon: '🍊', feel: 'orange floods your awareness' },
+    { rgb: [22, 163, 74], icon: '🌿', feel: 'green feels calm and fresh' },
+    { rgb: [37, 99, 235], icon: '🌊', feel: 'blue feels deep and cool' },
+  ];
+  const slider = dvSlider(el, 'Slide the colour', '🔴 red', '🔵 blue', 0);
+  slider.addEventListener('input', () => {
+    const s = stops[Math.min(stops.length - 1, Math.floor(Number(slider.value) / 26))];
+    const css = `rgb(${s.rgb[0]},${s.rgb[1]},${s.rgb[2]})`;
+    cam.style.background = css;
+    rgb.textContent = `RGB(${s.rgb[0]}, ${s.rgb[1]}, ${s.rgb[2]})`;
+    feel.style.background = css;
+    feelIcon.textContent = s.icon;
+    feelText.textContent = s.feel;
+    dvSay(scene, `📷 Camera updated its <strong>numbers</strong>. 🧒 You updated your <strong>experience</strong>. Pixels ≠ experience.`, true);
+  });
+  const chipText = [
+    '🧠 <strong>Correlation is not explanation.</strong> A brain map shows where, not why it feels like anything — the hard problem.',
+    '💓 <strong>Experience is real:</strong> there is something it is like to be you. No pixel ever felt calm.',
+    '✨ <strong>The book’s conclusion:</strong> an All-Aware Creator explains the inner “I” (rooh — see Qur’an 17:85).',
+  ];
+  scene.querySelectorAll('[data-dv-chip]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      scene.querySelectorAll('[data-dv-chip]').forEach(c => c.classList.remove('dv-chip-on'));
+      chip.classList.add('dv-chip-on');
+      dvSay(scene, chipText[Number(chip.dataset.dvChip)], true);
+      dvChime(587.33);
     });
   });
 }
 
-// Ch 7 — camera pixels vs felt red
-function renderDivineVisRed(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Camera vs you';
-  el.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center space-y-2">
-        <div class="text-3xl">📷</div>
-        <div class="font-bold text-[#13223b]">The Camera</div>
-        <div id="divine-camera-box" class="h-24 rounded-xl border border-slate-300 flex items-center justify-center text-xs font-mono text-white shadow-inner" style="background:#dc2626">RGB(220, 38, 38)</div>
-        <p class="text-xs text-slate-500 leading-relaxed">Stores numbers. Feels nothing. No inner movie.</p>
-      </div>
-      <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-center space-y-2">
-        <div class="text-3xl">🧒</div>
-        <div class="font-bold text-[#13223b]">You</div>
-        <div id="divine-feel-box" class="h-24 rounded-xl border border-rose-300 flex items-center justify-center text-4xl shadow-inner" style="background:#dc2626">🍎</div>
-        <p id="divine-feel-text" class="text-xs text-slate-600 leading-relaxed">You <em>experience</em> redness, sweetness, joy — from the inside.</p>
-      </div>
-    </div>
-    <label class="block text-sm font-bold text-[#13223b]">Slide the colour — watch both boxes
-      <input id="divine-red-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 divine-range min-h-[44px]" />
-    </label>
-    ${divineLabCaption('The camera updates its numbers; you update your experience. That inner “what it is like” is what the book says materialism struggles to explain.')}
-  `;
-  const slider = el.querySelector('#divine-red-slider');
-  const cam = el.querySelector('#divine-camera-box');
-  const feel = el.querySelector('#divine-feel-box');
-  const feelText = el.querySelector('#divine-feel-text');
-  const stops = [
-    { rgb: [220, 38, 38], emoji: '🍎', feel: 'You <em>experience</em> redness, sweetness, joy — from the inside.' },
-    { rgb: [234, 88, 12], emoji: '🍊', feel: 'Now orange floods your awareness — a new inner taste of colour.' },
-    { rgb: [22, 163, 74], emoji: '🌿', feel: 'Green feels calm and fresh. No pixel ever felt calm.' },
-    { rgb: [37, 99, 235], emoji: '🌊', feel: 'Blue feels deep and cool. The feeling is yours alone — that is consciousness.' },
-  ];
-  const update = () => {
-    const idx = Math.min(stops.length - 1, Math.floor(Number(slider.value) / 26));
-    const s = stops[idx];
-    const css = `rgb(${s.rgb[0]},${s.rgb[1]},${s.rgb[2]})`;
-    cam.style.background = css;
-    cam.textContent = `RGB(${s.rgb[0]}, ${s.rgb[1]}, ${s.rgb[2]})`;
-    feel.style.background = css;
-    feel.textContent = s.emoji;
-    feelText.innerHTML = s.feel;
-  };
-  slider.addEventListener('input', update);
-  update();
-}
-
-// Ch 8 — fine-tuning dials
-function renderDivineVisDials(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Life-zone dials';
+// Ch 8 — LIFE-ZONE CONTROL PANEL: three labelled dials with the life-zone
+// marked on each track; the universe window lives or dies with them.
+function dvLab8Dials(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Turn the dials';
   const dials = [
-    { id: 'gravity', emoji: '🪐', name: 'Gravity', low: 'No stars or planets form', high: 'Book: order for life is lost' },
-    { id: 'force', emoji: '⚛️', name: 'Strong Nuclear Force', low: 'Nuclei fly apart', high: 'Book: likely a giant black hole' },
-    { id: 'em', emoji: '🧲', name: 'Electromagnetic Force', low: 'Atoms and bonding fail', high: 'Chemistry is disrupted' },
+    { icon: '🪐', name: 'Gravity', low: 'no stars or planets form', high: 'book: order for life is lost' },
+    { icon: '⚛️', name: 'Strong Nuclear Force', low: 'nuclei fly apart', high: 'book: likely a giant black hole' },
+    { icon: '🧲', name: 'Electromagnetic Force', low: 'atoms and bonding fail', high: 'chemistry is disrupted' },
   ];
-  el.innerHTML = `
-    <div class="space-y-3">
-      ${dials.map(d => `
-        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="divine-dial-${d.id}" class="text-sm font-bold text-[#13223b]">${d.emoji} ${d.name}</label>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">Life zone: middle</span>
-          </div>
-          <input id="divine-dial-${d.id}" data-dial="${d.id}" type="range" min="0" max="100" value="50" class="divine-dial w-full mt-1 divine-range min-h-[44px]" />
-          <div class="flex justify-between gap-3 text-[11px] text-slate-500"><span>${d.low}</span><span class="text-right">${d.high}</span></div>
-        </div>
-      `).join('')}
-    </div>
-    <div id="divine-dials-status" class="rounded-2xl border p-4 text-sm leading-relaxed"></div>
-    <button id="divine-dials-reset" class="px-4 py-2.5 rounded-xl bg-[#123c8c] text-white text-sm font-bold min-h-[44px]">Reset dials to the life zone ✨</button>
-    ${divineLabCaption('Nudge any dial far from the middle and life vanishes. All dials in the tiny zone together looks designed, not stumbled upon.')}
-  `;
-  const status = el.querySelector('#divine-dials-status');
+  const replies = [
+    { label: '🎲 “Just chance”', text: '🎲 <strong>Chance?</strong> The book argues this reply falls short — precision this narrow does not look stumbled upon.' },
+    { label: '🔒 “It had to be so”', text: '🔒 <strong>Necessity?</strong> The book argues this reply falls short — the dials could have been otherwise.' },
+    { label: '🫧 “Many universes”', text: '🫧 <strong>Multiverse?</strong> The book argues this reply falls short — it still leaves the precision unexplained.' },
+    { label: '✨ “Designed”', text: '✨ <strong>Design fits best:</strong> many dials, one small life-zone — precision points to a purposeful Designer.' },
+  ];
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#022c22 0%,#064e3b 60%,#065f46 100%)',
+    `<div class="dv-scene-tag dv-tag-dark">🎛️ The universe window · keep every dial in the green life-zone</div>
+     <div class="dv-window" data-dv-window aria-hidden="true"><span class="dv-window-stars">✦ ✧ ✦</span><span class="dv-window-planet">🌍</span><span class="dv-window-label" data-dv-window-label>stars shine · atoms hold · life possible</span></div>
+     <div class="dv-dials">
+       ${dials.map((d, i) => `
+       <div class="dv-dial">
+         <label for="dv-dial-${i}">${d.icon} ${d.name} <span class="dv-dial-zone">life-zone: middle</span></label>
+         <input id="dv-dial-${i}" data-dv-dial="${i}" type="range" min="0" max="100" value="50" class="dv-dial-range" aria-label="${d.name}" />
+         <span class="dv-dial-ends"><span>◀ ${d.low}</span><span>${d.high} ▶</span></span>
+       </div>`).join('')}
+     </div>
+     <div class="dv-chip-row">${replies.map((r, i) => `<button type="button" class="dv-chip dv-chip-dark" data-dv-chip="${i}">${r.label}</button>`).join('')}</div>`,
+    '🌍✨ <strong>Life zone!</strong> Nudge any dial far from the middle and watch the window.');
+  const win = scene.querySelector('[data-dv-window]');
+  const winLabel = scene.querySelector('[data-dv-window-label]');
   const update = () => {
-    const vals = Array.from(el.querySelectorAll('.divine-dial')).map(s => Number(s.value));
+    const vals = [...scene.querySelectorAll('[data-dv-dial]')].map(s => Number(s.value));
     const inZone = vals.filter(v => v >= 38 && v <= 62).length;
-    if (inZone === 3) {
-      status.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-900';
-      el.querySelectorAll('.divine-dial').forEach(s=>s.classList.add('divine-glow-zone'));
-      status.innerHTML = '🌍✨ <strong>Life zone!</strong> Stars shine, atoms hold, chemistry works — conscious life is possible. This precision is the signpost.';
-    } else if (inZone === 2) {
-      el.querySelectorAll('.divine-dial').forEach(s=>s.classList.remove('divine-glow-zone'));
-      status.className = 'rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900';
-      status.innerHTML = '⚠️ <strong>One dial out:</strong> the universe may exist, but complex life is already in danger. Precision is fragile.';
-    } else {
-      el.querySelectorAll('.divine-dial').forEach(s=>s.classList.remove('divine-glow-zone'));
-      status.className = 'rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-relaxed text-rose-900';
-      status.innerHTML = '💥 <strong>No life:</strong> with dials this far off, there are no stable stars, atoms or living observers to ask questions.';
-    }
+    win.className = 'dv-window ' + (inZone === 3 ? 'dv-window-live' : inZone === 2 ? 'dv-window-risk' : 'dv-window-dead');
+    win.querySelector('.dv-window-planet').textContent = inZone === 3 ? '🌍' : inZone === 2 ? '🌑' : '💥';
+    winLabel.textContent = inZone === 3 ? 'stars shine · atoms hold · life possible'
+      : inZone === 2 ? 'one dial out — complex life in danger' : 'no stable stars, atoms or observers';
+    dvSay(scene, inZone === 3
+      ? '🌍✨ <strong>Life zone!</strong> All dials together in the tiny zone — the book asks who set them.'
+      : inZone === 2
+        ? '⚠️ <strong>One dial out:</strong> the universe may exist, but complex life is already in danger. Precision is fragile.'
+        : '💥 <strong>No life:</strong> dials this far off leave no living observers to ask questions.', inZone === 3);
   };
-  el.querySelectorAll('.divine-dial').forEach(s => s.addEventListener('input', update));
-  el.querySelector('#divine-dials-reset').addEventListener('click', () => {
-    el.querySelectorAll('.divine-dial').forEach(s => { s.value = '50'; });
-    update();
-    if (typeof playChime === 'function') playChime(659.25);
+  scene.querySelectorAll('[data-dv-dial]').forEach(s => s.addEventListener('input', update));
+  scene.querySelectorAll('[data-dv-chip]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      scene.querySelectorAll('[data-dv-chip]').forEach(c => c.classList.remove('dv-chip-on'));
+      chip.classList.add('dv-chip-on');
+      const i = Number(chip.dataset.dvChip);
+      dvSay(scene, replies[i].text, i === 3);
+      dvChime(i === 3 ? 659.25 : 330);
+    });
   });
+  const controls = el.querySelector('[data-dv-controls]');
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'dv-play';
+  reset.textContent = '✨ Reset dials to the life-zone';
+  reset.addEventListener('click', () => {
+    scene.querySelectorAll('[data-dv-dial]').forEach(s => { s.value = '50'; });
+    update(); dvChime(659.25);
+  });
+  controls.appendChild(reset);
   update();
 }
 
-// Ch 9 — morality compass sorter
-function renderDivineVisMorality(el, titleEl) {
+// Ch 9 — TASTE vs NORTH sorting: tap a statement and it flies to its bin
+// under the compass; only objective wrong needs a foundation.
+function dvLab9Sort(el, titleEl, data) {
   if (titleEl) titleEl.textContent = 'Taste or truth?';
-  const wrap = document.createElement('div');
-  wrap.className = 'space-y-4';
-  el.appendChild(wrap);
-  divineChoiceButtons(wrap, [
-    { emoji: '🥭', label: '“Mango tastes better than banana.”', sub: 'Preference', good: true,
-      verdict: '<strong>Taste.</strong> True for you, false for your friend — no one is morally wrong. Preferences need no foundation beyond liking.' },
-    { emoji: '🛑', label: '“Hurting an innocent child for fun is wrong.”', sub: 'Even if a crowd cheered it', good: true,
-      verdict: '<strong>Objective.</strong> This stays wrong whatever feelings or cultures say — like a compass pointing north. Tzortzis asks: what grounds that north? A perfectly good God.' },
-    { emoji: '🗳️', label: '“It is right because most people vote for it.”', sub: 'Majority rule morality', good: false,
-      verdict: '<strong>Not objective.</strong> Majorities have approved terrible things. If votes make right, then “wrong” only means “unpopular” — the compass is broken.' },
-  ], 'divine-morality-panel');
-  el.insertAdjacentHTML('beforeend', divineLabCaption('Taste changes with the tongue. Objective wrong does not change with the crowd — it needs a foundation.'));
+  const items = [
+    { icon: '🥭', label: '“Mango tastes better than banana.”', sub: 'preference', bin: 0, stamp: '👅 TASTE', good: true,
+      verdict: '<strong>Taste.</strong> True for you, false for your friend — nobody is morally wrong. Preferences need no foundation beyond liking.' },
+    { icon: '🛑', label: '“Hurting an innocent child for fun is wrong.”', sub: 'even if a crowd cheered', bin: 1, stamp: '🧭 OBJECTIVE', good: true,
+      verdict: '<strong>Objective.</strong> Wrong whatever feelings or cultures say — like a compass pointing north. What grounds that north? A perfectly good God.' },
+    { icon: '🗳️', label: '“It is right because most people vote for it.”', sub: 'majority rule', bin: 2, stamp: '🌀 BROKEN COMPASS', good: false,
+      verdict: '<strong>Not objective.</strong> Majorities have approved terrible things. If votes make right, “wrong” only means “unpopular”.' },
+  ];
+  items.final = '🧭 <strong>Compass needs north.</strong> Taste changes with the tongue; objective wrong does not change with the crowd. God’s perfect nature — not arbitrary commands — grounds good.';
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#ecfdf5 0%,#f0fdf4 55%,#fefce8 100%)',
+    `<div class="dv-scene-tag">🧭 North = objective good · sort each statement</div>
+     <div class="dv-grid3">${items.map((it, i) => dvNode(i, it.icon, it.label, it.sub, 'dv-statement')).join('')}</div>
+     <div class="dv-bins" aria-hidden="true">
+       <span class="dv-bin" data-dv-bin="0">👅 Taste<br/><small>changes with the tongue</small></span>
+       <span class="dv-bin dv-bin-north" data-dv-bin="1">🧭 Objective<br/><small>points north always</small></span>
+       <span class="dv-bin" data-dv-bin="2">🗳️ Votes<br/><small>changes with the crowd</small></span>
+     </div>`,
+    '👆 Tap a statement — watch which bin it belongs in.');
+  dvWireNodes(scene, items, (i, item) => {
+    scene.querySelectorAll('[data-dv-bin]').forEach(b =>
+      b.classList.toggle('dv-bin-hit', Number(b.dataset.dvBin) === item.bin));
+  });
 }
 
-// Ch 10 — two wills clash vs one source
-function renderDivineVisOneSource(el, titleEl) {
+// Ch 10 — TWO KINGS, ONE SKY: drag each king's will; opposite wills clash
+// over the sun, identical wills merge into One. Clash or merge: One.
+function dvLab10Kings(el, titleEl, data) {
   if (titleEl) titleEl.textContent = 'Two wills?';
-  el.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-        <div class="font-bold text-[#13223b]">👑 “God A” wills…</div>
-        <input id="divine-will-a" type="range" min="0" max="100" value="80" class="w-full divine-range min-h-[44px]" aria-label="Will A" />
-        <div class="flex justify-between gap-3 text-[11px] text-slate-500"><span>Rain</span><span>Sunshine</span></div>
-      </div>
-      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-        <div class="font-bold text-[#13223b]">👑 “God B” wills…</div>
-        <input id="divine-will-b" type="range" min="0" max="100" value="20" class="w-full divine-range min-h-[44px]" aria-label="Will B" />
-        <div class="flex justify-between gap-3 text-[11px] text-slate-500"><span>Rain</span><span>Sunshine</span></div>
-      </div>
-    </div>
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
-      <div class="flex justify-between text-xs font-bold text-slate-600"><span>Harmony of the universe</span><span id="divine-harmony-pct"></span></div>
-      <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div id="divine-harmony-bar" class="h-full rounded-full transition-all duration-500" style="width:40%;background:linear-gradient(90deg,#e11d48,#f59e0b,#059669)"></div></div>
-      <p id="divine-harmony-text" class="text-sm text-slate-700 leading-relaxed"></p>
-    </div>
-    <button id="divine-one-will" class="px-4 py-2.5 rounded-xl bg-[#123c8c] text-white text-sm font-bold min-h-[44px]">One God, One Will ☀️</button>
-    ${divineLabCaption('Two all-powerful wills either clash (neither is all-powerful) or never differ (effectively one). Reason and revelation agree: God is One.')}
-  `;
-  const a = el.querySelector('#divine-will-a');
-  const b = el.querySelector('#divine-will-b');
-  const bar = el.querySelector('#divine-harmony-bar');
-  const pct = el.querySelector('#divine-harmony-pct');
-  const text = el.querySelector('#divine-harmony-text');
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#fef3c7 0%,#fffbeb 55%,#ecfdf5 100%)',
+    `<div class="dv-scene-tag">👑 Two all-powerful kings? Drag each will</div>
+     <div class="dv-kings">
+       <span class="dv-king" data-dv-king="a">👑<small>“God A”</small></span>
+       <span class="dv-king-sky" data-dv-sky aria-hidden="true">⚔️</span>
+       <span class="dv-king" data-dv-king="b">👑<small>“God B”</small></span>
+     </div>
+     <div class="dv-will-row">
+       <label>👑 A wills <input type="range" min="0" max="100" value="85" class="divine-range dv-slider" data-dv-will="a" aria-label="Will A" />
+         <span class="dv-slider-ends"><span>🌧️ rain</span><span>☀️ sunshine</span></span></label>
+       <label>👑 B wills <input type="range" min="0" max="100" value="15" class="divine-range dv-slider" data-dv-will="b" aria-label="Will B" />
+         <span class="dv-slider-ends"><span>🌧️ rain</span><span>☀️ sunshine</span></span></label>
+     </div>`,
+    '⚔️ A wills sunshine, B wills rain. Drag them together — or apart.');
+  const a = scene.querySelector('[data-dv-will="a"]');
+  const b = scene.querySelector('[data-dv-will="b"]');
+  const sky = scene.querySelector('[data-dv-sky]');
   const update = () => {
-    const harmony = 100 - Math.abs(Number(a.value) - Number(b.value));
-    bar.style.width = harmony + '%';
-    pct.textContent = harmony < 45 ? 'Clash' : harmony < 92 ? 'Tension' : 'One Will';
-    text.innerHTML = harmony < 45
-      ? '⚔️ <strong>Clash!</strong> A wills sunshine, B wills rain. One must lose — so at least one is not all-powerful, and not truly God.'
-      : harmony < 92
-        ? '🌦️ <strong>Tension:</strong> the closer the wills, the more they look like one rule with two names.'
-        : '☀️ <strong>Perfect unity:</strong> wills that can never differ are effectively One Will — tawhid, the oneness of God.';
+    const gap = Math.abs(Number(a.value) - Number(b.value));
+    if (gap > 55) {
+      sky.textContent = '⚔️🌦️';
+      scene.classList.remove('dv-merged');
+      dvSay(scene, '⚔️ <strong>Clash!</strong> One will must lose — so at least one is not all-powerful, and not truly God.', false);
+    } else if (gap > 8) {
+      sky.textContent = '🌦️';
+      scene.classList.remove('dv-merged');
+      dvSay(scene, '🌦️ <strong>Tension:</strong> the closer the wills, the more they look like one rule with two names.', null);
+    } else {
+      sky.textContent = '☀️';
+      scene.classList.add('dv-merged', 'dv-complete');
+      dvSay(scene, '☀️ <strong>Perfect unity:</strong> wills that can never differ are effectively One Will — tawhid, the oneness of God. Clash or merge: One.', true);
+    }
   };
   a.addEventListener('input', update);
   b.addEventListener('input', update);
-  el.querySelector('#divine-one-will').addEventListener('click', () => {
-    a.value = '65'; b.value = '65'; update();
-    if (typeof playChime === 'function') playChime(659.25);
-  });
+  const controls = el.querySelector('[data-dv-controls]');
+  const one = document.createElement('button');
+  one.type = 'button';
+  one.className = 'dv-play';
+  one.textContent = '☀️ One God, One Will';
+  one.addEventListener('click', () => { a.value = '65'; b.value = '65'; update(); dvChime(659.25); });
+  controls.appendChild(one);
   update();
 }
 
-// Ch 11 — pixel zoom to picture
-function renderDivineVisPixel(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Pixel → picture';
-  el.innerHTML = `
-    <div class="rounded-3xl border border-slate-200 bg-gradient-to-br from-sky-100 via-white to-amber-100 p-4 sm:p-6 text-center overflow-hidden">
-      <div id="divine-pixel-scene" class="mx-auto transition-all duration-700 select-none" style="font-size:104px; line-height:1.1; filter:blur(10px) saturate(1.3); transform:scale(1.7)">🌅</div>
-      <div id="divine-pixel-caption" class="text-sm font-bold text-[#13223b] mt-2">One dark pixel: “This makes no sense!”</div>
-    </div>
-    <label class="block text-sm font-bold text-[#13223b]">Zoom out — see more of the picture
-      <input id="divine-pixel-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 divine-range min-h-[44px]" />
-    </label>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px] font-semibold">
-      <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">🧪 Life is a test</div>
-      <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">🕊️ Free will</div>
-      <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">🌱 Greater good</div>
-      <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">🤲 Wider mercy</div>
-    </div>
-    ${divineLabCaption('We see one pixel; God sees the whole canvas. Humility about our view is not the same as having no answers.')}
-  `;
-  const slider = el.querySelector('#divine-pixel-slider');
-  const scene = el.querySelector('#divine-pixel-scene');
-  const caption = el.querySelector('#divine-pixel-caption');
-  const update = () => {
-    const v = Number(slider.value);
-    const blur = Math.max(0, 10 - v * 0.10);
-    const scale = 1.7 - v * 0.007;
-    scene.style.filter = `blur(${blur.toFixed(1)}px) saturate(1.4)`;
-    scene.style.transform = `scale(${scale.toFixed(2)})`;
-    scene.style.fontSize = Math.round(104 - v * 0.24) + 'px';
-    caption.textContent = v < 30
-      ? 'One dark pixel: “This makes no sense!”'
-      : v < 70
-        ? 'Shapes appear: test, free will, growth, compassion…'
-        : '🌅 The whole picture: wisdom and mercy wider than our snapshot.';
-  };
-  slider.addEventListener('input', update);
-  update();
-}
-
-// Ch 12 — science toolbox sorter
-function renderDivineVisToolbox(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Science toolbox';
-  const wrap = document.createElement('div');
-  wrap.className = 'space-y-4';
-  el.appendChild(wrap);
-  divineChoiceButtons(wrap, [
-    { emoji: '🌡️', label: '“How hot is the sun’s surface?”', sub: 'Observable, measurable', good: true,
-      verdict: '<strong>Science shines here.</strong> Observation, measurement and testing are exactly the right tools — and Islam honours seeking knowledge.' },
-    { emoji: '⚖️', label: '“Ought we to be just to the weak?”', sub: 'A moral question', good: false,
-      verdict: '<strong>Outside the toolbox.</strong> Science describes what is; it cannot by itself command what ought to be. Morality needs another foundation.' },
-    { emoji: '♾️', label: '“Is there a Creator beyond the universe?”', sub: 'Beyond physical observation', good: false,
-      verdict: '<strong>Not directly measurable.</strong> A metal detector cannot disprove love. Reason, testimony and revelation address what the lab cannot reach.' },
-    { emoji: '🔢', label: '“Does 2 + 2 = 4?”', sub: 'A necessary truth', good: false,
-      verdict: '<strong>Known another way.</strong> Logic and maths are real knowledge without a laboratory — proof that science is not the only road to truth.' },
-  ], 'divine-toolbox-panel', 'sm:grid-cols-2');
-  el.insertAdjacentHTML('beforeend', divineLabCaption('Science is a superb tool. Scientism is claiming the toolbox is the whole house.'));
-}
-
-// Ch 13 — testimony layers / seal strength
-function renderDivineVisTestimony(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Stack the layers';
-  const layers = [
-    { emoji: '🤝', label: 'Trustworthy testimony', text: 'Knowledge through reliable witnesses is rational — history and daily life depend on it.' },
-    { emoji: '✒️', label: 'Unmatched eloquence (i‘jaz)', text: 'Its eloquence and composition are presented as beyond human craft.' },
-    { emoji: '🏆', label: 'The open challenge', text: 'The Qur’an challenges doubters to produce its like — a challenge the book argues remains unmet.' },
-    { emoji: '🧩', label: 'Alternatives fail', text: 'Arab poet? Foreign teacher? Self-invention? Each explanation breaks on the evidence.' },
+// Ch 11 — PIXEL MOSAIC: drag to zoom out; dark pixels resolve into the
+// sunrise. Four lenses label what the wider picture contains.
+function dvLab11Pixel(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Zoom out slowly';
+  const lenses = [
+    { label: '🧪 life is a test', text: '🧪 <strong>Test:</strong> this life is an examination, not the final home — hardship is part of the paper.' },
+    { label: '🕊️ free will', text: '🕊️ <strong>Free will:</strong> real choices have real consequences; a world without them would have no real love or courage either.' },
+    { label: '🌱 greater good', text: '🌱 <strong>Greater good:</strong> larger wisdom may run through hardship, unseen from our snapshot.' },
+    { label: '🤲 wider mercy', text: '🤲 <strong>Wider mercy:</strong> God is Merciful — and also Wise. Mercy and power are not His only attributes.' },
   ];
-  el.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      ${layers.map((l, i) => `
-        <button data-layer="${i}" class="divine-layer text-left rounded-2xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-[#b88e28] transition p-4 min-h-[76px]">
-          <div class="text-2xl">${l.emoji}</div>
-          <div class="text-sm font-bold text-[#13223b] mt-1">${l.label}</div>
-          <div class="text-[11px] font-semibold text-slate-400 divine-layer-state">Tap to add this layer</div>
-        </button>
-      `).join('')}
-    </div>
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
-      <div class="flex justify-between text-xs font-bold text-slate-600"><span>Strength of the case</span><span id="divine-seal-pct">0 / 4 layers</span></div>
-      <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div id="divine-seal-bar" class="h-full rounded-full transition-all duration-500" style="width:0%;background:linear-gradient(90deg,#123c8c,#b88e28)"></div></div>
-      <p id="divine-seal-text" class="text-sm text-slate-700 leading-relaxed">Tap each layer to stack the evidence.</p>
-    </div>
-    ${divineLabCaption('Layers together: inference to the best explanation.')}
-  `;
-  const active = new Set();
-  const bar = el.querySelector('#divine-seal-bar');
-  const pct = el.querySelector('#divine-seal-pct');
-  const text = el.querySelector('#divine-seal-text');
-  el.querySelectorAll('.divine-layer').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const i = Number(btn.dataset.layer);
-      if (active.has(i)) active.delete(i); else active.add(i);
-      const on = active.has(i);
-      btn.classList.toggle('ring-2', on);
-      btn.classList.toggle('ring-[#b88e28]', on);
-      btn.classList.toggle('bg-amber-50', on);
-      btn.querySelector('.divine-layer-state').textContent = on ? '✓ Layer added' : 'Tap to add this layer';
-      const strength = active.size * 25;
-      bar.style.width = strength + '%';
-      pct.textContent = active.size + ' / 4 layers';
-      text.innerHTML = active.size === 0
-        ? 'Tap each layer to stack the evidence.'
-        : active.size < 4
-          ? `<strong>${layers[i].label}:</strong> ${layers[i].text} <span class="text-slate-500">(${active.size}/4 layers — keep stacking.)</span>`
-          : '📖 <strong>Full seal:</strong> testimony, eloquence, challenge and failed alternatives together point to God’s testimony — the Qur’an.';
-      if (typeof playChime === 'function') playChime(on ? 440 + active.size * 60 : 330);
+  const cells = Array.from({ length: 40 }, (_, i) => {
+    const hue = [210, 200, 35, 25, 45, 160][i % 6];
+    return `<span style="background:hsl(${hue} 70% ${28 + (i * 7) % 38}%)"></span>`;
+  }).join('');
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#e0f2fe 0%,#fff7ed 60%,#fef3c7 100%)',
+    `<div class="dv-scene-tag">🖼️ One dark pixel ≠ the whole picture</div>
+     <div class="dv-pixel-stage">
+       <div class="dv-pixel-sunrise" data-dv-sunrise aria-hidden="true">🌅</div>
+       <div class="dv-pixel-grid" data-dv-grid aria-hidden="true">${cells}</div>
+       <span class="dv-pixel-caption" data-dv-pixel-caption>one dark pixel: “this makes no sense!”</span>
+     </div>
+     <div class="dv-chip-row">${lenses.map((l, i) => `<button type="button" class="dv-chip" data-dv-chip="${i}">${l.label}</button>`).join('')}</div>`,
+    '🔍 Drag the zoom. We see a snapshot; do not judge the whole canvas by it.');
+  const grid = scene.querySelector('[data-dv-grid]');
+  const sunrise = scene.querySelector('[data-dv-sunrise]');
+  const caption = scene.querySelector('[data-dv-pixel-caption]');
+  const slider = dvSlider(el, 'Zoom out — see more of the picture', 'one pixel', 'whole picture 🌅', 0);
+  slider.addEventListener('input', () => {
+    const v = Number(slider.value);
+    grid.style.opacity = String(1 - v / 100);
+    grid.style.transform = `scale(${1 + v / 160})`;
+    sunrise.style.opacity = String(0.15 + (v / 100) * 0.85);
+    sunrise.style.filter = `blur(${Math.max(0, 8 - v * 0.08).toFixed(1)}px)`;
+    caption.textContent = v < 30 ? 'one dark pixel: “this makes no sense!”'
+      : v < 75 ? 'shapes appear: test, free will, growth, compassion…'
+      : '🌅 the whole picture: wisdom and mercy wider than our snapshot';
+    if (v >= 75) {
+      scene.classList.add('dv-complete');
+      dvSay(scene, '🌅 <strong>Pixel ≠ picture.</strong> Act with compassion; judge with humility. Tap the four lenses.', true);
+    }
+  });
+  scene.querySelectorAll('[data-dv-chip]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      scene.querySelectorAll('[data-dv-chip]').forEach(c => c.classList.remove('dv-chip-on'));
+      chip.classList.add('dv-chip-on');
+      dvSay(scene, lenses[Number(chip.dataset.dvChip)].text, true);
+      dvChime(587.33);
     });
   });
 }
 
-// Ch 14 — prophet evidence cards
-function renderDivineVisProphet(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Evidence cards';
-  const wrap = document.createElement('div');
-  wrap.className = 'space-y-4';
-  el.appendChild(wrap);
-  divineChoiceButtons(wrap, [
-    { emoji: '🤲', label: 'Character: known as Trustworthy', sub: 'Known for honesty before revelation', good: true,
-      verdict: '<strong>Character.</strong> Known even by opponents as Trustworthy, and persecuted for his message — the book argues this does not fit a liar.' },
-    { emoji: '💚', label: 'Teachings: mercy & justice', sub: 'Charity, family, environment, freedom of belief', good: true,
-      verdict: '<strong>Teaching.</strong> Mercy to people and animals, care for the poor, contentment and community — a message that lifts the weak rather than flattering the strong.' },
-    { emoji: '🌍', label: 'Impact: a civilisation of learning', sub: 'Learning, community, tolerance', good: true,
-      verdict: '<strong>Impact.</strong> The book points to later advances in mathematics, medicine, astronomy and chemistry.' },
-    { emoji: '❓', label: 'Objection: “He wanted power”', sub: 'Test the claim', good: false,
-      verdict: '<strong>Does not fit.</strong> Persecution, boycott and exile for the message contradict a simple power-seeking motive.' },
-  ], 'divine-prophet-panel', 'sm:grid-cols-2');
-  el.insertAdjacentHTML('beforeend', divineLabCaption('Message and messenger confirm each other: trustworthy man, merciful teaching, lasting impact.'));
+// Ch 12 — TOOLBOX SORTING: tap a question; the metal detector sweeps it
+// into “science can measure” or “other roads to truth”.
+function dvLab12Toolbox(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Sort the questions';
+  const items = [
+    { icon: '🌡️', label: '“How hot is the sun’s surface?”', sub: 'observable, measurable', bin: 0, stamp: '🧰 IN THE TOOLBOX', good: true,
+      verdict: '<strong>Science shines here.</strong> Observation, measurement and testing are exactly the right tools.' },
+    { icon: '⚖️', label: '“Ought we to be just to the weak?”', sub: 'a moral question', bin: 1, stamp: '🧭 OTHER ROAD', good: false,
+      verdict: '<strong>Outside the toolbox.</strong> Science describes what <em>is</em>; it cannot by itself command what <em>ought</em> to be.' },
+    { icon: '♾️', label: '“Is there a Creator beyond the universe?”', sub: 'beyond physical observation', bin: 1, stamp: '🧭 OTHER ROAD', good: false,
+      verdict: '<strong>Not directly measurable.</strong> A metal detector cannot disprove love. Reason, testimony and revelation address what the lab cannot reach.' },
+    { icon: '🔢', label: '“Does 2 + 2 = 4?”', sub: 'a necessary truth', bin: 1, stamp: '🧭 OTHER ROAD', good: false,
+      verdict: '<strong>Known another way.</strong> Logic and maths are real knowledge without a laboratory — science is not the only road to truth.' },
+  ];
+  items.final = '🧰 <strong>Toolbox ≠ whole house.</strong> The book honours science and rejects scientism — the extra claim that science is the only road.';
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#f0fdf4 0%,#f8fafc 60%,#fefce8 100%)',
+    `<div class="dv-scene-tag">🧰 Science is a superb tool · which questions fit it?</div>
+     <div class="dv-grid2">${items.map((it, i) => dvNode(i, it.icon, it.label, it.sub, 'dv-statement')).join('')}</div>
+     <div class="dv-bins dv-bins2" aria-hidden="true">
+       <span class="dv-bin" data-dv-bin="0">🧰 Science can measure<br/><small>observe · test · repeat</small></span>
+       <span class="dv-bin dv-bin-north" data-dv-bin="1">🧭 Other roads to truth<br/><small>logic · history · testimony</small></span>
+     </div>`,
+    '👆 Tap each question. A metal detector finds coins — never love, justice, or seven.');
+  dvWireNodes(scene, items, (i, item) => {
+    scene.querySelectorAll('[data-dv-bin]').forEach(b =>
+      b.classList.toggle('dv-bin-hit', Number(b.dataset.dvBin) === item.bin));
+  });
 }
 
-// Ch 15 — many masters vs one master slider
-function renderDivineVisFreeSlave(el, titleEl) {
+// Ch 13 — SEAL LAYERS: tap each evidence layer and it stacks as a
+// transparent sheet over the Book; four layers press the full seal.
+function dvLab13Layers(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Stack the layers';
+  const layers = [
+    { icon: '🤝', label: 'Trustworthy testimony', text: 'Knowledge through reliable witnesses is rational — history and daily life depend on it.' },
+    { icon: '✒️', label: 'Unmatched eloquence (i‘jaz)', text: 'Its eloquence and composition are presented as beyond human craft.' },
+    { icon: '🏆', label: 'The open challenge', text: 'Produce its like — a challenge the book argues remains unmet.' },
+    { icon: '🧩', label: 'Alternatives fail', text: 'Poet? Foreign teacher? Self-invention? Each explanation breaks on the evidence.' },
+  ];
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#fffbeb 0%,#fef3c7 55%,#fff 100%)',
+    `<div class="dv-scene-tag">📖 One stamp copies easily · layers identify the Sender</div>
+     <div class="dv-book-stack" aria-hidden="true">
+       <span class="dv-book">📖</span>
+       ${layers.map((l, i) => `<span class="dv-sheet" data-dv-sheet="${i}">${l.icon}</span>`).join('')}
+       <span class="dv-seal" data-dv-seal>🔏</span>
+     </div>
+     <div class="dv-segments" data-dv-segments aria-hidden="true">${layers.map(() => '<span></span>').join('')}</div>
+     <div class="dv-grid2">${layers.map((l, i) => dvNode(i, l.icon, l.label, 'tap to add this layer', 'dv-layer-node')).join('')}</div>`,
+    '👆 Tap each layer to stack the evidence over the Book.');
+  const active = new Set();
+  const track = dvTracker(scene, layers.length, null);
+  scene.querySelectorAll('[data-dv-node]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.dvNode);
+      if (active.has(i)) active.delete(i); else active.add(i);
+      const on = active.has(i);
+      btn.classList.toggle('dv-node-active', on);
+      btn.classList.toggle('dv-node-seen', on);
+      btn.querySelector('.dv-node-sub').textContent = on ? '✓ layer added' : 'tap to add this layer';
+      scene.querySelector(`[data-dv-sheet="${i}"]`).classList.toggle('dv-sheet-on', on);
+      scene.querySelectorAll('[data-dv-segments] span').forEach((s, j) =>
+        s.classList.toggle('dv-seg-on', j < active.size));
+      scene.querySelector('[data-dv-seal]').classList.toggle('dv-seal-on', active.size === layers.length);
+      if (active.size === layers.length) {
+        scene.classList.add('dv-complete');
+        dvSay(scene, '📖🔏 <strong>Full seal:</strong> testimony, eloquence, challenge and failed alternatives together point to God’s testimony — the Qur’an. Layers point to Sender.', true);
+      } else {
+        scene.classList.remove('dv-complete');
+        dvSay(scene, `${layers[i].icon} <strong>${layers[i].label}:</strong> ${layers[i].text} <span class="dv-dim">(${active.size}/4 layers)</span>`, on);
+      }
+      dvChime(on ? 440 + active.size * 60 : 330);
+      if (on) track(i);
+    });
+  });
+}
+
+// Ch 14 — COURIER JOURNEY: walk the letter-and-courier path — character,
+// teaching, impact — then flip the objection card and test it.
+function dvLab14Journey(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Walk with the Messenger ﷺ';
+  const items = [
+    { icon: '🤲', label: 'Character', sub: 'known as Trustworthy', stamp: '✅ TRUSTWORTHY', good: true,
+      verdict: '<strong>Character.</strong> Known even by opponents as Trustworthy, and persecuted for his message — the book argues this does not fit a liar.' },
+    { icon: '💚', label: 'Teaching', sub: 'mercy & justice', stamp: '✅ MERCIFUL', good: true,
+      verdict: '<strong>Teaching.</strong> Charity, family, environment, freedom of belief — a message that lifts the weak rather than flattering the strong.' },
+    { icon: '🌍', label: 'Impact', sub: 'learning & community', stamp: '✅ LASTING', good: true,
+      verdict: '<strong>Impact.</strong> The book points to later advances in mathematics, medicine, astronomy and chemistry.' },
+    { icon: '❓', label: 'Objection: “He wanted power”', sub: 'tap to test it', stamp: '🌀 DOES NOT FIT', good: false,
+      verdict: '<strong>Does not fit.</strong> Persecution, boycott and exile for the message contradict a simple power-seeking motive.' },
+  ];
+  items.final = '🌙 <strong>Man. Message. Impact.</strong> Message and messenger confirm each other, like letter and courier.';
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#1c1917 0%,#44403c 55%,#fef3c7 130%)',
+    `<div class="dv-scene-tag dv-tag-dark">✉️ Letter + courier · tap each stop on the path</div>
+     <div class="dv-path-line" aria-hidden="true"><span>✉️</span><span class="dv-path-track"></span><span>🌙</span></div>
+     <div class="dv-grid4">${items.map((it, i) => dvNode(i, it.icon, it.label, it.sub, 'dv-stop')).join('')}</div>`,
+    '👆 Tap each stop. What does the Messenger’s life show?');
+  dvWireNodes(scene, items);
+  dvPlayButton(el, 'Walk the path', items.map((_, i) => () => {
+    const btn = scene.querySelector(`[data-dv-node="${i}"]`);
+    if (btn && btn.isConnected) btn.click();
+  }), 1500);
+}
+
+// Ch 15 — ROPES TO FREEDOM: five little masters pull the heart by ropes;
+// slide toward One Master and the ropes cut one by one.
+function dvLab15Ropes(el, titleEl, data) {
   if (titleEl) titleEl.textContent = 'Many masters, or One?';
-  el.innerHTML = `
-    <div class="rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-amber-50 p-5 text-center space-y-3">
-      <div id="divine-masters-row" class="text-3xl sm:text-4xl tracking-wide select-none">💰 👑 📱 😤 🪞</div>
-      <div id="divine-freedom-label" class="font-display text-2xl font-bold text-[#13223b]">Pulled in five directions</div>
-      <p id="divine-freedom-text" class="text-sm text-slate-600 leading-relaxed max-w-xl mx-auto">Money says earn, fame says perform, desires say indulge, ego says win. Many quarrelling masters, one exhausted heart.</p>
-      <div class="max-w-md mx-auto">
-        <div class="flex justify-between text-xs font-bold text-slate-600"><span>Inner freedom</span><span id="divine-freedom-pct">Pulled</span></div>
-        <div class="h-3 rounded-full bg-slate-100 overflow-hidden mt-1"><div id="divine-freedom-bar" class="h-full rounded-full transition-all duration-500" style="width:15%;background:linear-gradient(90deg,#e11d48,#f59e0b,#059669)"></div></div>
-      </div>
-    </div>
-    <label class="block text-sm font-bold text-[#13223b]">Slide from many masters → One Master
-      <input id="divine-freedom-slider" type="range" min="0" max="100" value="0" class="w-full mt-2 divine-range min-h-[44px]" />
-    </label>
-    ${divineLabCaption('Everyone serves something. Serving the One Merciful Creator frees you from every little master.')}
-  `;
-  const slider = el.querySelector('#divine-freedom-slider');
-  const row = el.querySelector('#divine-masters-row');
-  const label = el.querySelector('#divine-freedom-label');
-  const text = el.querySelector('#divine-freedom-text');
-  const bar = el.querySelector('#divine-freedom-bar');
-  const pct = el.querySelector('#divine-freedom-pct');
+  const masters = [
+    { icon: '💰', label: 'money', says: 'earn' },
+    { icon: '👑', label: 'fame', says: 'perform' },
+    { icon: '📱', label: 'desires', says: 'indulge' },
+    { icon: '😤', label: 'ego', says: 'win' },
+    { icon: '🪞', label: 'image', says: 'impress' },
+  ];
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#fff7ed 0%,#fffbeb 55%,#ecfdf5 100%)',
+    `<div class="dv-scene-tag">⛓️ Everyone serves something · slide to One Master</div>
+     <div class="dv-ropes">
+       <div class="dv-masters">${masters.map((m, i) => `
+         <span class="dv-master" data-dv-master="${i}"><span class="dv-master-icon">${m.icon}</span><small>${m.label}: “${m.says}!”</small><span class="dv-rope" aria-hidden="true"></span></span>`).join('')}
+       </div>
+       <div class="dv-heart-core"><span data-dv-heart>💔</span><small data-dv-heart-label>pulled in five directions</small></div>
+       <div class="dv-one-master" data-dv-one aria-hidden="true">☀️<small>One Merciful Master</small></div>
+     </div>`,
+    '⛓️ Money says earn, fame says perform, ego says win. One exhausted heart. Drag the slider.');
+  const heart = scene.querySelector('[data-dv-heart]');
+  const heartLabel = scene.querySelector('[data-dv-heart-label]');
+  const one = scene.querySelector('[data-dv-one]');
+  const slider = dvSlider(el, 'Slide from many masters → One Master', '⛓️ many masters', '🕊️ One Master', 0);
   const update = () => {
     const v = Number(slider.value);
-    const freedom = Math.round(15 + v * 0.85);
-    bar.style.width = freedom + '%';
-    pct.textContent = v < 35 ? 'Pulled' : v < 75 ? 'Letting go' : 'Free';
+    const cut = Math.floor(v / 20); // ropes cut one by one as you slide
+    scene.querySelectorAll('[data-dv-master]').forEach((m, i) =>
+      m.classList.toggle('dv-master-cut', i < cut));
+    one.style.opacity = String(0.25 + (v / 100) * 0.75);
+    one.style.transform = `scale(${0.85 + (v / 100) * 0.35})`;
     if (v < 35) {
-      row.textContent = '💰 👑 📱 😤 🪞';
-      label.textContent = 'Pulled in five directions';
-      text.textContent = 'Money says earn, fame says perform, desires say indulge, ego says win. Many quarrelling masters, one exhausted heart.';
-    } else if (v < 75) {
-      row.textContent = '💰 📱 ☀️';
-      label.textContent = 'Letting go, one by one';
-      text.textContent = 'Gratitude reorders the heart: gifts are enjoyed, but only the Giver is worshipped.';
+      heart.textContent = '💔';
+      heartLabel.textContent = 'pulled in five directions';
+      dvSay(scene, '⛓️ <strong>Many quarrelling masters</strong> (Qur’an 39:29 picture: partners at odds), one exhausted heart.', false);
+    } else if (v < 85) {
+      heart.textContent = '💛';
+      heartLabel.textContent = 'letting go, one by one';
+      dvSay(scene, '🌤️ <strong>Gratitude reorders the heart:</strong> life is a gift — gifts are enjoyed, only the Giver is worshipped.', null);
     } else {
-      row.textContent = '🕊️ ☀️ 🤲';
-      label.textContent = 'One Master — truly free';
-      text.textContent = 'Loving worship of God alone: one prostration that liberates from a thousand others.';
+      heart.textContent = '🕊️';
+      heartLabel.textContent = 'One Master — truly free';
+      scene.classList.add('dv-complete');
+      dvSay(scene, '🕊️ <strong>The free slave:</strong> loving worship of God alone — one prostration that liberates from a thousand others. One Master. Truly free.', true);
     }
   };
   slider.addEventListener('input', update);
   update();
 }
 
-// Ch 16 — heart journey path
-function renderDivineVisHeart(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Heart journey';
-  const stops = [
-    { emoji: '🏜️', label: 'The Mirage', text: 'Atheism looked solid from far away — until we walked closer and named its claims.' },
-    { emoji: '🧭', label: 'The Signs', text: 'Universe, dependency, consciousness and precision all pointed one way: to God.' },
-    { emoji: '📖', label: 'The Revelation', text: 'The Qur’an and the Prophet ﷺ told us who God is and how to live.' },
-    { emoji: '🕊️', label: 'The Freedom', text: 'Worshipping One Master freed the heart from every little master.' },
-    { emoji: '💛', label: 'The Transformed Heart', text: 'Now invite others kindly: wisdom, beautiful words, no hatred — debate, do not hate.' },
+// Ch 16 — HEART PATH MAP: the whole book as one winding path; Play walks
+// the heart from mirage to transformed heart, tap any stop to revisit.
+function dvLab16Path(el, titleEl, data) {
+  if (titleEl) titleEl.textContent = 'Walk the path';
+  const items = [
+    { icon: '🏜️', label: 'The Mirage', sub: 'Ch. 1–4', stamp: '🌫️ EXAMINED', good: true,
+      verdict: '<strong>The Mirage:</strong> atheism looked solid from far away — until we walked closer and named its claims.' },
+    { icon: '🧭', label: 'The Signs', sub: 'Ch. 5–8', stamp: '✨ POINTING', good: true,
+      verdict: '<strong>The Signs:</strong> universe, dependency, consciousness and precision all pointed one way — to God.' },
+    { icon: '☀️', label: 'One, Good, Merciful', sub: 'Ch. 9–12', stamp: '💛 KNOWN', good: true,
+      verdict: '<strong>One, Good, Merciful:</strong> objective good, divine oneness, mercy in suffering, and science in its place.' },
+    { icon: '📖', label: 'Revelation & Prophet', sub: 'Ch. 13–14', stamp: '🔏 TESTIMONY', good: true,
+      verdict: '<strong>Revelation:</strong> the Qur’an and the Prophet ﷺ told us who God is and how to live.' },
+    { icon: '🕊️', label: 'The Freedom', sub: 'Ch. 15', stamp: '⛓️‍💥 FREE', good: true,
+      verdict: '<strong>The Freedom:</strong> worshipping One Master freed the heart from every little master.' },
+    { icon: '💛', label: 'Transformed Heart', sub: 'Ch. 16', stamp: '🤲 INVITE KINDLY', good: true,
+      verdict: '<strong>Transformed Heart:</strong> invite others with wisdom and beautiful words (Qur’an 16:125) — do not hate, debate.' },
   ];
-  el.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
-      ${stops.map((s, i) => `
-        <button data-heart-stop="${i}" class="divine-heart-stop flex sm:flex-col items-center gap-3 sm:gap-1 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-white transition p-3 sm:text-center min-h-[56px] sm:min-h-[84px] text-left">
-          <span class="text-2xl sm:text-3xl leading-none">${s.emoji}</span>
-          <span class="text-sm sm:text-[11px] font-bold text-[#13223b] leading-tight">${s.label}</span>
-        </button>
-      `).join('')}
-    </div>
-    <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-slate-700 leading-relaxed" id="divine-heart-panel">
-      👆 Walk the path: tap each stop from mirage to transformed heart.
-    </div>
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
-      <div class="flex justify-between text-xs font-bold text-slate-600"><span>Journey walked</span><span id="divine-heart-pct">0 / 5 stops</span></div>
-      <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div id="divine-heart-bar" class="h-full rounded-full transition-all duration-500" style="width:0%;background:linear-gradient(90deg,#123c8c,#059669,#b88e28)"></div></div>
-    </div>
-    ${divineLabCaption('Arguments open the door; wonder makes you stand. Let truth become gratitude, humility and kind dialogue.')}
-  `;
-  const visited = new Set();
-  const panel = el.querySelector('#divine-heart-panel');
-  const bar = el.querySelector('#divine-heart-bar');
-  const pct = el.querySelector('#divine-heart-pct');
-  el.querySelectorAll('.divine-heart-stop').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const i = Number(btn.dataset.heartStop);
-      visited.add(i);
-      btn.classList.add('ring-2', 'ring-[#b88e28]', 'bg-amber-50');
-      panel.innerHTML = `<strong>${stops[i].emoji} ${stops[i].label}:</strong> ${stops[i].text}` +
-        (visited.size === stops.length ? '<br/><strong>🎉 Journey complete.</strong> Now mark this chapter mastered — and share the truth with a gentle heart.' : '');
-      const p = Math.round((visited.size / stops.length) * 100);
-      bar.style.width = p + '%';
-      pct.textContent = visited.size + ' / ' + stops.length + ' stops';
-      if (typeof playChime === 'function') playChime(392 + visited.size * 55);
-    });
-  });
+  items.final = '💛 <strong>Journey complete.</strong> Arguments open the door; wonder makes the heart stand. Truth, with a gentle heart — now mark this chapter mastered.';
+  const scene = dvScene(el, data,
+    'linear-gradient(180deg,#dbeafe 0%,#fef9c3 60%,#fef3c7 100%)',
+    `<div class="dv-scene-tag">🗺️ The whole book in one path · tap a stop or press Play</div>
+     <div class="dv-path-grid">${items.map((it, i) => `
+       ${dvNode(i, it.icon, it.label, it.sub, 'dv-path-stop')}
+       ${i < items.length - 1 ? '<span class="dv-path-arrow" aria-hidden="true">➜</span>' : ''}`).join('')}
+     </div>`,
+    '👆 Walk the path: mirage → signs → revelation → freedom → transformed heart.');
+  dvWireNodes(scene, items);
+  dvPlayButton(el, 'Walk the whole path', items.map((_, i) => () => {
+    const btn = scene.querySelector(`[data-dv-node="${i}"]`);
+    if (btn && btn.isConnected) btn.click();
+  }), 1500);
 }
