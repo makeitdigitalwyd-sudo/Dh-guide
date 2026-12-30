@@ -73,6 +73,66 @@ function obCleanText(t) {
   return String(t || '').replace(/\*\*/g, '').replace(/\*/g, '');
 }
 
+// ---- One-look exam card + shared lab styles (injected once) ----
+// Anchors below restate ONLY this week's existing terms / memory hook /
+// ELI10 cheat line in ob-data.js. No new facts, no new numbers.
+const OB_ONE_LOOK = {
+  1: [['🧊', 'Iceberg', 'Hidden attitudes, trust & norms beat visible rules'], ['👔', 'Effective managers', '44% communication (Luthans, textbook)'], ['🤝', 'Successful managers', '48% networking — promoted fastest'], ['🔁', 'POLC', 'Plan · Organise · Lead · Control']],
+  2: [['🧠', '4 sciences', 'Psychology · Social Psych · Sociology · Anthropology'], ['📥', 'Inputs = nouns', 'Personality, roles, structure, culture'], ['⚙️', 'Processes = verbs', 'Motivation, communication, leadership'], ['🎯', 'Outcomes = results', 'Performance, cohesion, survival'], ['🤷', 'Contingency', '“It depends” — no absolutes']],
+  3: [['🌊', 'OCEAN', 'Openness · Conscientiousness · Extraversion · Agreeableness · Neuroticism'], ['🎯', '#1 predictor', 'Conscientiousness → job performance'], ['🎭', 'Dark Triad', 'Machiavellianism · Narcissism · Psychopathy'], ['🧭', 'Values', 'Terminal = destination · Instrumental = road']],
+  4: [['🕶️', 'Perception', 'We act on what we think is real'], ['🔍', 'D-C-C test', 'Distinctiveness · Consensus · Consistency'], ['👼', 'Halo / horns', 'One trait colours the whole person'], ['🛑', 'Satisficing', 'Bounded rationality picks “good enough”']],
+  5: [['⚡', 'Emotion vs mood', 'Flash of lightning vs day’s weather'], ['🔤', 'ABC attitude', 'Affect feel · Behaviour act · Cognition think'], ['🎸', 'Stress curve', 'Middle = eustress · overload = distress'], ['🚪', 'EVLN', 'Exit · Voice · Loyalty · Neglect']],
+  6: [['🪜', 'Maslow 5', 'Physiological → Safety → Social → Esteem → Self-actualisation'], ['🧹', 'Hygiene', 'Pay & safety stop dissatisfaction only'], ['🏆', 'Motivators', 'Praise & growth create satisfaction'], ['3️⃣', 'McClelland', 'nAch excel · nPow influence · nAff friends']],
+  7: [['⛓️', 'Vroom E×I×V', 'Any link zero → motivation zero'], ['🧮', 'MPS', 'Avg(Variety, Identity, Significance) × Autonomy × Feedback'], ['⚖️', '3 justices', 'Distributive · Procedural · Interactional'], ['🎯', 'Goals', 'Specific + challenging + feedback']],
+  8: [['👥', 'Group vs team', 'Group = sum · Team = synergy, more than the sum'], ['🌊', 'Tuckman 5', 'Forming → Storming → Norming → Performing → Adjourning'], ['⏰', 'Halfway alarm', 'Temporary groups wake up at 50% of time'], ['🐌', 'Watch out', 'Social loafing & groupthink']],
+  9: [['🔁', 'The loop', 'Sender → Encode → Channel → Decode → Receiver → Feedback'], ['📢', 'Noise', 'Filtering, overload, emotion, jargon twist meaning'], ['📶', 'Richness ladder', 'Reports leanest → face-to-face richest'], ['🍇', 'Grapevine', 'Fast, informal rumour network']],
+  10: [['🎛️', 'Two concerns', 'Task focus vs people focus'], ['9️⃣', 'Blake & Mouton', '(9,9) team management = both high'], ['🧭', 'SLII match', 'D1 Directing → D2 Coaching → D3 Supporting → D4 Delegating'], ['✨', 'Transformational', 'The 4 I’s inspire beyond rewards']],
+  11: [['🪑', 'Formal = chair', 'Legitimate · Reward · Coercive → compliance'], ['🧠', 'Personal = you', 'Expert · Referent → commitment'], ['💧', 'Dependence', 'Important · Scarce · Non-substitutable'], ['🕊️', 'Tactics', 'Soft persuasion beats hard pressure']],
+  12: [['🍊', 'Orange story', 'Ask WHY (interests), not WHAT (positions)'], ['📐', 'Two conflicts', 'Task debate can help · relationship anger hurts'], ['✋', '5 styles', 'Compete · Collaborate · Compromise · Avoid · Accommodate'], ['🛟', 'BATNA', 'Your best backup if you walk away']],
+  13: [['🦴', '7 elements', 'Specialisation to boundary spanning'], ['👑', 'Matrix', 'Two bosses — breaks unity of command'], ['↔️', 'Span of control', '4,096 workers: span 4 → 1,365 managers · span 8 → 585'], ['🏦', 'Two models', 'Mechanistic strict & tall · Organic flat & loose']],
+  14: [['🧅', 'Schein 3 layers', 'Artefacts → Espoused values → Basic assumptions (hardest to change)'], ['🎭', '4 culture types', 'Clan · Adhocracy · Hierarchy · Market'], ['🌱', 'Socialisation', 'Pre-arrival → Encounter → Metamorphosis'], ['📖', 'Learn it via', 'Stories · Rituals · Symbols · Language']],
+  15: [['🧊', 'Lewin 3 steps', 'Unfreeze → Move → Refreeze'], ['🌍', 'PESTEL', 'Political · Economic · Social · Tech · Environmental · Legal'], ['⚖️', 'Force field', 'Driving forces push · restraining forces pull back'], ['🤝', 'Beat resistance', 'Educate, involve, support — coercion last']],
+  16: [['🎨', 'Diversity iceberg', 'Surface visible traits · deep values & thinking'], ['⚖️', 'Work–life balance', 'Boundaries against always-on burnout'], ['🔭', '3 ethical lenses', 'Utilitarian · Rights · Justice'], ['🌍', 'Triple bottom line', 'People · Planet · Profit']],
+};
+
+function obEnsureStyles() {
+  if (document.getElementById('obx-styles')) return;
+  const s = document.createElement('style');
+  s.id = 'obx-styles';
+  s.textContent = `
+  .obx-chip{min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:700;color:#334155;cursor:pointer;touch-action:manipulation}
+  .obx-chip[aria-pressed="true"],.obx-chip.obx-on{background:#123c8c;color:#fff;border-color:#123c8c}
+  .obx-out{border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.5;border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a5f}
+  .obx-scene{position:relative;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0}
+  .obx-actor{transition:left .7s cubic-bezier(.34,1.3,.5,1),transform .7s ease,opacity .5s ease}
+  .obx-fade{transition:opacity .5s ease,filter .5s ease,transform .5s ease}
+  .obx-anchor{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:10px 12px}
+  .obx-range{width:100%;height:36px;accent-color:#123c8c;touch-action:pan-y}
+  @media (prefers-reduced-motion:reduce){.obx-actor,.obx-fade,.obx-scene *{transition:none!important;animation:none!important}}`;
+  document.head.appendChild(s);
+}
+
+// ONE LOOK before the exam: key picture + 4 anchors + one line.
+function obOneLookHTML(data, eli) {
+  const anchors = OB_ONE_LOOK[data.week] || [];
+  const line = eli ? eli.cheat : data.memoryHook;
+  return `
+  <section aria-label="One-look exam summary" class="rounded-3xl p-5 sm:p-6 text-white shadow-md relative overflow-hidden" style="background:linear-gradient(135deg,${data.accent},#0c2963)">
+    <div class="flex items-center gap-4">
+      <div class="shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/15 border border-white/30 flex items-center justify-center text-5xl sm:text-6xl" aria-hidden="true">${eli ? eli.emoji : '🎯'}</div>
+      <div class="min-w-0">
+        <div class="text-xs uppercase tracking-widest font-bold text-amber-300">👁 One look · whole week</div>
+        <div class="font-display text-2xl sm:text-3xl font-bold leading-tight">${eli ? eli.tag : data.title}</div>
+        <p class="text-sm text-blue-100 mt-1">${data.memoryHook}</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
+      ${anchors.map(a => `<div class="obx-anchor"><span class="text-2xl shrink-0" aria-hidden="true">${a[0]}</span><span class="text-sm leading-snug"><strong class="block text-[15px]">${a[1]}</strong><span class="text-blue-100">${a[2]}</span></span></div>`).join('')}
+    </div>
+    <p class="font-display text-xl sm:text-2xl leading-snug mt-4 pt-3 border-t border-white/25">★ ${line}</p>
+  </section>`;
+}
+
 function renderObSubjectPage(subj) {
   const stage = document.getElementById('stage');
   const prog = getObProgress();
@@ -218,6 +278,7 @@ function renderObWeek(data) {
   const nextW = data.week < OB_WEEKS.length ? data.week + 1 : null;
   const eli = typeof OB_ELI10 !== 'undefined' ? OB_ELI10[String(data.week)] : null;
   const cheat = eli ? eli.cheat : data.memoryHook;
+  obEnsureStyles();
 
   stage.innerHTML = `
     <section class="station-enter space-y-5 max-w-5xl mx-auto">
@@ -241,6 +302,8 @@ function renderObWeek(data) {
           </button>
         </div>
       </div>
+
+      ${obOneLookHTML(data, eli)}
 
       <!-- 1. Tap-first lab at the top -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-md shadow-blue-950/[0.04] space-y-4">
@@ -293,12 +356,6 @@ function renderObWeek(data) {
         </div>
       </section>
 
-      <!-- 5. ONE visible cheat line -->
-      <section class="bg-gradient-to-br from-[#123c8c] to-[#0c2963] rounded-3xl p-5 sm:p-6 text-white shadow-md">
-        <div class="text-xs uppercase tracking-widest font-semibold text-amber-300 mb-1.5">★ Remember this</div>
-        <p class="font-display text-2xl leading-snug">${cheat}</p>
-        <p class="text-sm text-blue-100 mt-2">${data.memoryHook}</p>
-      </section>
 
       <!-- 6. Quiz: 3 questions, retry until right -->
       <section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm space-y-4" aria-label="Week quiz">
@@ -500,7 +557,7 @@ function renderVisLuthans(el, titleEl) {
   update();
 }
 
-// W2: 4 Contributing Sciences + I → P → O Flow
+// W2: I → P → O conveyor — packet travels Inputs → Processes → Outcomes
 function renderVisIpo(el, titleEl) {
   if (titleEl) titleEl.textContent = '4 Sciences Behind OB & The I → P → O Model';
   const levels = {
@@ -508,34 +565,46 @@ function renderVisIpo(el, titleEl) {
     group: { title: 'Group', i: 'Roles · Structure', p: 'Leadership · Conflict', o: 'Cohesion · Synergy' },
     org: { title: 'Organisation', i: 'Structure · Culture', p: 'HR · Change', o: 'Productivity · Survival' },
   };
-  let cur = 'individual';
+  let cur = 'individual', step = 0, timer = null;
   el.innerHTML = `
-    <div class="flex flex-wrap gap-2 pt-1">
-      ${Object.entries(levels).map(([k, v]) => `<button data-lv="${k}" class="ipo-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition">${v.title} Level</button>`).join('')}
+    <div class="flex flex-wrap gap-2">${Object.entries(levels).map(([k, v]) => `<button data-lv="${k}" class="ipo-btn obx-chip" aria-pressed="${k === cur}">${v.title} level</button>`).join('')}
+      <button id="ipo-play" class="obx-chip obx-on">▶ Send it through</button></div>
+    <div class="relative pt-7">
+      <div id="ipo-packet" class="obx-actor absolute top-0 text-2xl" style="left:8%" aria-hidden="true">📦</div>
+      <div id="ipo-flow" class="grid grid-cols-3 gap-2 sm:gap-3"></div>
     </div>
-    <div id="ipo-flow" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
-    <details class="ob-more"><summary>Also: the 4 sciences behind OB</summary><div class="pt-3"><div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-      <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><div class="text-xs font-bold text-blue-700 uppercase">1 Person</div><div class="font-bold text-sm text-[#13223b]">Psychology</div><div class="text-slate-600 mt-0.5">Mind, stress, learning</div></div>
-      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-xs font-bold text-emerald-700 uppercase">Pairs</div><div class="font-bold text-sm text-[#13223b]">Social Psych</div><div class="text-slate-600 mt-0.5">Influence &amp; trust</div></div>
-      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-xs font-bold text-amber-700 uppercase">Groups</div><div class="font-bold text-sm text-[#13223b]">Sociology</div><div class="text-slate-600 mt-0.5">Teams &amp; structure</div></div>
-      <div class="p-3 rounded-xl bg-purple-50 border border-purple-200"><div class="text-xs font-bold text-purple-700 uppercase">Culture</div><div class="font-bold text-sm text-[#13223b]">Anthropology</div><div class="text-slate-600 mt-0.5">Values &amp; rituals</div></div>
-    </div></div></details>
-  `;
-  function update() {
+    <div id="ipo-out" class="obx-out" aria-live="polite"></div>
+    <details class="ob-more"><summary>Also: the 4 sciences behind OB</summary><div class="pt-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+      <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><div class="font-bold text-blue-700 uppercase">1 person</div><div class="font-bold text-sm">Psychology</div><div class="text-slate-600">Mind, stress, learning</div></div>
+      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="font-bold text-emerald-700 uppercase">Pairs</div><div class="font-bold text-sm">Social Psych</div><div class="text-slate-600">Influence &amp; trust</div></div>
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="font-bold text-amber-700 uppercase">Groups</div><div class="font-bold text-sm">Sociology</div><div class="text-slate-600">Teams &amp; structure</div></div>
+      <div class="p-3 rounded-xl bg-purple-50 border border-purple-200"><div class="font-bold text-purple-700 uppercase">Culture</div><div class="font-bold text-sm">Anthropology</div><div class="text-slate-600">Values &amp; rituals</div></div>
+    </div></details>`;
+  const boxes = () => {
     const d = levels[cur];
-    el.querySelectorAll('.ipo-btn').forEach(b => {
-      const a = b.dataset.lv === cur;
-      b.className = `ipo-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${a ? 'bg-[#123c8c] text-white border-[#123c8c]' : 'bg-slate-50 text-slate-700 border-slate-200'}`;
-    });
-    document.getElementById('ipo-flow').innerHTML = `
-      <div class="rounded-2xl p-4 bg-blue-50 border border-blue-200"><div class="text-xs uppercase font-bold text-[#123c8c]">1. Inputs (Nouns)</div><div class="text-sm font-semibold text-[#13223b] mt-1">${d.i}</div></div>
-      <div class="rounded-2xl p-4 bg-amber-50 border border-amber-200"><div class="text-xs uppercase font-bold text-amber-800">2. Processes (Verbs →)</div><div class="text-sm font-semibold text-[#13223b] mt-1">${d.p}</div></div>
-      <div class="rounded-2xl p-4 bg-emerald-50 border border-emerald-200"><div class="text-xs uppercase font-bold text-emerald-800">3. Outcomes (Results →)</div><div class="text-sm font-semibold text-[#13223b] mt-1">${d.o}</div></div>
-    `;
-  }
-  el.querySelectorAll('.ipo-btn').forEach(b => b.addEventListener('click', () => { cur = b.dataset.lv; update(); }));
-  update();
+    const cols = [['1 · INPUTS', 'nouns — what you start with', d.i, '#eff6ff', '#123c8c'], ['2 · PROCESSES', 'verbs — what people do', d.p, '#fffbeb', '#92400e'], ['3 · OUTCOMES', 'results — what you get', d.o, '#ecfdf5', '#065f46']];
+    document.getElementById('ipo-flow').innerHTML = cols.map((c, i) => `
+      <button data-ipo-step="${i}" aria-pressed="${i === step}" class="obx-fade text-left rounded-2xl p-3 sm:p-4 border-2" style="background:${c[3]};border-color:${i === step ? c[4] : '#e2e8f0'};opacity:${i === step ? 1 : .62}">
+        <div class="text-[11px] sm:text-xs uppercase font-bold" style="color:${c[4]}">${c[0]}</div>
+        <div class="text-[11px] text-slate-500">${c[1]}</div>
+        <div class="text-sm sm:text-base font-bold text-[#13223b] mt-1">${c[2]}</div>
+      </button>`).join('');
+    el.querySelectorAll('[data-ipo-step]').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.ipoStep))));
+    const names = ['Inputs are the NOUNS you start with.', 'Processes are the VERBS — actions that transform inputs.', 'Outcomes are the RESULTS. Change a process, change the result!'];
+    document.getElementById('ipo-out').innerHTML = `<strong>${levels[cur].title} level:</strong> ${names[step]} <span class="text-slate-500">Remember contingency: X leads to Y only under situation Z.</span>`;
+    document.getElementById('ipo-packet').style.left = ['8%', '46%', '84%'][step];
+    el.querySelectorAll('.ipo-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lv === cur)));
+  };
+  function show(i) { step = i; boxes(); }
+  el.querySelectorAll('.ipo-btn').forEach(b => b.addEventListener('click', () => { cur = b.dataset.lv; show(0); }));
+  document.getElementById('ipo-play').addEventListener('click', e => {
+    if (timer) { clearInterval(timer); timer = null; e.target.textContent = '▶ Send it through'; return; }
+    show(0); e.target.textContent = '⏸ Pause';
+    timer = setInterval(() => { if (step >= 2) { clearInterval(timer); timer = null; e.target.textContent = '▶ Send it through'; } else show(step + 1); }, 1100);
+  });
+  boxes();
 }
+
 
 // W3: Big Five (OCEAN) Sliders + Live Radar Chart
 function renderVisOcean(el, titleEl) {
@@ -552,6 +621,12 @@ function renderVisOcean(el, titleEl) {
           </div>
         `).join('')}
         <div id="ocean-tip" class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700"></div>
+        <details class="ob-more"><summary>Also: values compass &amp; Dark Triad</summary>
+          <div class="pt-3 space-y-2 text-xs">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">🧭 <strong>Terminal values</strong> = destination (peace, success) · <strong>Instrumental</strong> = road (kindness, discipline)</div>
+            <div class="p-3 rounded-xl bg-slate-800 text-white">🎭 <strong>Dark Triad:</strong> Machiavellianism (manipulative) · Narcissism (arrogant) · Psychopathy (no remorse)</div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">MBTI = 16 boxes, popular for self-awareness · Big Five = stronger science</div>
+          </div></details>
       </div>
       <div class="relative h-64 sm:h-72"><canvas id="ob-ocean-chart"></canvas></div>
     </div>
@@ -619,9 +694,11 @@ function renderVisAttribution(el, titleEl) {
     const ext = (s.d ? 1 : 0) + (s.c ? 1 : 0) + (!s.k ? 1 : 0) >= 2;
     const res = document.getElementById('att-result');
     res.className = `p-3.5 rounded-2xl border text-xs sm:text-sm ${ext ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-amber-50 border-amber-300 text-amber-950'}`;
-    res.innerHTML = ext
+    const score = (s.d ? 1 : 0) + (s.c ? 1 : 0) + (!s.k ? 1 : 0);
+    const scale = `<div class="mt-2.5"><div class="flex justify-between text-[11px] font-bold"><span>🧍 PERSON</span><span>${score}/3 clues → situation</span><span>SITUATION 🚌</span></div><div class="relative h-3 rounded-full mt-1" style="background:linear-gradient(90deg,#f59e0b,#e2e8f0,#059669)"><div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-white border-[3px] border-[#13223b] obx-actor" style="left:${[8,38,68,94][score]}%"></div></div></div>`;
+    res.innerHTML = (ext
       ? '<strong>EXTERNAL (The Situation):</strong> Probably the bus/traffic—not their character!'
-      : '<strong>INTERNAL (The Person):</strong> Looks like a repeated personal habit.';
+      : '<strong>INTERNAL (The Person):</strong> Looks like a repeated personal habit.') + scale;
   }
   ['d', 'c', 'k'].forEach(k => document.getElementById(`att-${k}`).addEventListener('click', () => { s[k] = !s[k]; render(); }));
   render();
@@ -637,6 +714,7 @@ function renderVisStress(el, titleEl) {
         <div>
           <div class="flex justify-between text-xs font-semibold mb-1"><span>Stress Level (illustrative curve)</span><span id="st-lbl" class="text-[#123c8c]">Middle (Sweet Spot)</span></div>
           <input id="st-rng" type="range" min="0" max="100" step="5" value="50" class="w-full accent-[#123c8c]" />
+          <div class="flex justify-between text-[11px] font-bold"><span class="text-slate-500">🎸 too loose<br>Boredom</span><span class="text-emerald-700 text-center">🎵 just right<br>Eustress = peak</span><span class="text-rose-600 text-right">💥 too tight<br>Distress / burnout</span></div>
         </div>
       </div>
       <details class="ob-more"><summary>Also: ABC of any attitude</summary><div class="space-y-3 text-xs pt-3">
@@ -689,6 +767,7 @@ function renderVisMaslow(el, titleEl) {
       <div class="flex flex-col items-center gap-1.5 max-w-xl mx-auto">
         ${tiers.map((t, i) => `<button data-mt="${i}" style="width:${t.w}; background:${t.c}" class="mas-b text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-sm hover:brightness-110 transition">${t.name}</button>`).join('')}
         <div id="mas-d" class="w-full mt-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 text-center">Tap any level. Pyramid widths are illustrative, not measured data.</div>
+        <button id="mas-lock" class="obx-chip mt-2" aria-pressed="false">🍽 Take away food &amp; safety…</button>
       </div>
       <details class="ob-more mt-4"><summary>Also: Herzberg — hygiene vs. motivators</summary>
       <div class="space-y-2.5 text-xs pt-3">
@@ -697,6 +776,15 @@ function renderVisMaslow(el, titleEl) {
       </div></details>
     </div>
   `;
+  document.getElementById('mas-lock').addEventListener('click', e => {
+    const locked = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(locked));
+    e.currentTarget.textContent = locked ? '🍽 Give food & safety back' : '🍽 Take away food & safety…';
+    el.querySelectorAll('.mas-b').forEach((b, i) => { b.style.opacity = locked && i < 3 ? .3 : 1; b.style.filter = locked && i < 3 ? 'grayscale(1)' : 'none'; });
+    document.getElementById('mas-d').innerHTML = locked
+      ? '🔒 <strong>Base unmet:</strong> hungry or unsafe, nobody chases trophies — lower needs unlock the floors above.'
+      : '✅ Base secure again — esteem and growth switch back on.';
+  });
   el.querySelectorAll('.mas-b').forEach(b => b.addEventListener('click', () => {
     const t = tiers[Number(b.dataset.mt)];
     document.getElementById('mas-d').innerHTML = `<strong>${t.name}</strong> · <span class="text-[#123c8c] font-semibold">${t.h}</span> — ${t.ex}`;
@@ -741,154 +829,308 @@ function renderVisMps(el, titleEl) {
     document.getElementById('v-e').textContent = e.toFixed(1);
     document.getElementById('v-i').textContent = i.toFixed(1);
     document.getElementById('v-v').textContent = v.toFixed(1);
-    document.getElementById('v-res').textContent = `Motivation = ${Math.round(e * i * v * 100)}%`;
+    const zero = e === 0 ? 'Expectancy' : i === 0 ? 'Instrumentality' : v === 0 ? 'Valence' : null;
+    document.getElementById('v-res').textContent = zero ? `⛓️‍💥 ${zero} = 0 → Motivation = 0%` : `Motivation = ${Math.round(e * i * v * 100)}%`;
   }
   ['m-a', 'm-b', 'm-c'].forEach(id => document.getElementById(id).addEventListener('input', updateMps));
   ['ve', 'vi', 'vv'].forEach(id => document.getElementById(id).addEventListener('input', updateV));
 }
 
-// W8: Tuckman 5-Stage Chart + Halfway Clock
+// W8: Tuckman journey scrubber + halfway alarm + group-vs-team synergy
 function renderVisEquilibrium(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Tuckman’s 5 Stages & The Halfway Alarm Clock';
+  const stages = [
+    ['1 · Forming', '🛗', 'Polite start — strangers in an elevator, learning roles.', 42],
+    ['2 · Storming', '🌊', 'Healthy debate over who steers. Conflict here is normal!', 26],
+    ['3 · Norming', '🤝', 'Shared rules & trust click in. Roles settle.', 66],
+    ['4 · Performing', '🚣', 'Peak synergy — one rowing team beats five solo rowers.', 95],
+    ['5 · Adjourning', '🎉', 'Wrap up, celebrate results, say goodbye.', 58],
+  ];
+  let cur = 0, team = true, timer = null;
   el.innerHTML = `
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-      <div class="lg:col-span-7"><div class="relative h-56"><canvas id="ob-tuck-chart"></canvas></div><p class="text-xs text-slate-400 mt-1">Curve shape is illustrative, not measured data.</p></div>
-      <div class="lg:col-span-5 space-y-2 text-xs">
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><strong class="text-[#123c8c]">1. Forming:</strong> Polite start, getting to know roles.</div>
-        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200"><strong class="text-rose-800">2. Storming:</strong> Healthy debate over who leads!</div>
-        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200"><strong class="text-amber-800">3. Norming:</strong> Shared rules &amp; trust click in.</div>
-        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><strong class="text-emerald-800">4. Performing:</strong> Peak synergy — beats solo work!</div>
-        <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200"><strong class="text-[#123c8c]">5. Adjourning:</strong> Wrap up &amp; celebrate results.</div>
-      </div>
+    <div class="obx-scene bg-gradient-to-b from-sky-50 to-emerald-50 p-4">
+      <svg viewBox="0 0 360 120" class="w-full" role="img" aria-label="Team performance curve across the five stages (illustrative shape)">
+        <path d="M20,86 L105,104 L190,58 L275,24 L340,68" fill="none" stroke="#123c8c" stroke-width="3" stroke-linecap="round"/>
+        ${stages.map((s, i) => `<circle data-tuck-dot="${i}" cx="${[20, 105, 190, 275, 340][i]}" cy="${[86, 104, 58, 24, 68][i]}" r="7" fill="#fff" stroke="#b88e28" stroke-width="3"/>`).join('')}
+        <text x="20" y="118" font-size="11" fill="#475569">Forming</text><text x="82" y="118" font-size="11" fill="#475569">Storming</text>
+        <text x="168" y="118" font-size="11" fill="#475569">Norming</text><text x="248" y="118" font-size="11" fill="#475569">Performing</text><text x="312" y="118" font-size="11" fill="#475569">Adjourning</text>
+      </svg>
+      <div class="text-center text-5xl py-1" id="tuck-emoji" aria-hidden="true">🛗</div>
+      <div id="tuck-out" class="obx-out text-center" aria-live="polite"></div>
+      <p class="text-[11px] text-slate-400 mt-1 text-center">Curve shape is illustrative, not measured data.</p>
     </div>
-  `;
-  const chart = typeof Chart !== 'undefined' ? new Chart(document.getElementById('ob-tuck-chart'), {
-    type: 'line',
-    data: {
-      labels: ['Forming', 'Storming', 'Norming', 'Performing', 'Adjourning'],
-      datasets: [{ data: [42, 26, 66, 95, 58], borderColor: '#123c8c', backgroundColor: 'rgba(184,142,40,0.14)', fill: true, tension: 0.35, pointRadius: 6, pointBackgroundColor: '#b88e28' }],
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 105 } } },
-  }) : null;
-  if (chart) state.activeChart = chart;
+    <div class="flex items-center gap-3">
+      <button id="tuck-play" class="obx-chip obx-on shrink-0">▶ Play journey</button>
+      <input id="tuck-range" type="range" min="0" max="4" step="1" value="0" class="obx-range flex-1" aria-label="Scrub team stages">
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <button id="tuck-half" class="text-left p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-sm" aria-pressed="false">⏰ <strong>Halfway alarm:</strong> tap to see the temporary-group wake-up</button>
+      <button id="tuck-syn" class="text-left p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-sm" aria-pressed="true"></button>
+    </div>`;
+  function show(i) {
+    cur = i;
+    document.getElementById('tuck-range').value = i;
+    document.getElementById('tuck-emoji').textContent = stages[i][1];
+    document.getElementById('tuck-out').innerHTML = `<strong class="text-base">${stages[i][0]}</strong><br>${stages[i][2]}`;
+    el.querySelectorAll('[data-tuck-dot]').forEach((d, j) => { d.setAttribute('fill', j === i ? '#b88e28' : '#fff'); d.setAttribute('r', j === i ? 10 : 7); });
+  }
+  function synergy() {
+    const b = document.getElementById('tuck-syn');
+    b.setAttribute('aria-pressed', String(team));
+    b.innerHTML = team
+      ? '🚣 <strong>Work TEAM:</strong> 1+1+1+1 = <strong>6</strong> — synergy, more than the sum <span class="text-slate-500">(tap for group)</span>'
+      : '🛗 <strong>Work GROUP:</strong> 1+1+1+1 = <strong>4</strong> — just solo scores added <span class="text-slate-500">(tap for team)</span>';
+  }
+  document.getElementById('tuck-range').addEventListener('input', e => show(Number(e.target.value)));
+  document.getElementById('tuck-syn').addEventListener('click', () => { team = !team; synergy(); });
+  document.getElementById('tuck-half').addEventListener('click', e => {
+    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    e.currentTarget.innerHTML = on
+      ? '⏰ <strong>50% of time gone → ALARM!</strong> Punctuated equilibrium: cruise, wake up exactly halfway, change strategy, sprint to finish.'
+      : '⏰ <strong>Halfway alarm:</strong> tap to see the temporary-group wake-up';
+    if (on) show(2);
+  });
+  document.getElementById('tuck-play').addEventListener('click', e => {
+    if (timer) { clearInterval(timer); timer = null; e.target.textContent = '▶ Play journey'; return; }
+    show(0); e.target.textContent = '⏸ Pause';
+    timer = setInterval(() => { if (cur >= 4) { clearInterval(timer); timer = null; e.target.textContent = '▶ Play journey'; } else show(cur + 1); }, 1300);
+  });
+  show(0); synergy();
 }
 
-// W9: Communication Noise Toggle Loop
+
+// W9: Whisper game — barriers garble the actual message; feedback repairs it
 function renderVisComm(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Interactive Communication Loop & Noise Barriers';
-  const b = { filtering: false, overload: false, emotion: false, jargon: false };
+  const barriers = [['filtering', 'Filtering', 'only good news travels up'], ['overload', 'Info overload', 'too much at once'], ['emotion', 'Strong emotion', 'feelings colour words'], ['jargon', 'Jargon', 'insider words confuse']];
+  const on = new Set();
+  let feedback = false;
+  const garbled = [
+    '“Meet at 4 PM with two blue markers.”',
+    '“Meet at 4 PM with blue markers.” (a detail dropped)',
+    '“Meet at 5 PM with a blue box?”',
+    '“Eat five pies with hens.” — the whisper game gone wrong!',
+    '“??? …” — meaning lost. Sender ≠ receiver.',
+  ];
   el.innerHTML = `
-    <div class="space-y-4">
-      <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-        <span class="px-3 py-2 rounded-xl bg-[#123c8c] text-white">Sender</span>
-        <span>→</span>
-        <span id="cm-ch" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900">Channel (Clear)</span>
-        <span>→</span>
-        <span id="cm-rx" class="px-3 py-2 rounded-xl bg-emerald-600 text-white">Receiver (100%)</span>
-      </div>
-      <div class="flex flex-wrap justify-center gap-2">
-        ${[['filtering', 'Filtering'], ['overload', 'Info Overload'], ['emotion', 'Strong Emotion'], ['jargon', 'Jargon']].map(([k, lbl]) => `<button data-bk="${k}" class="cm-tog px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white transition">+ ${lbl}</button>`).join('')}
-      </div>
-      <div id="cm-msg" class="p-3 rounded-xl border text-xs sm:text-sm text-center"></div>
+    <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+      <span class="px-3 py-2 rounded-xl bg-[#123c8c] text-white">🗣 Sender</span><span>→ encode →</span>
+      <span id="cm-ch" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900">Channel · clear</span><span>→ decode →</span>
+      <span id="cm-rx" class="px-3 py-2 rounded-xl bg-emerald-600 text-white">👂 Receiver</span>
     </div>
-  `;
+    <div class="obx-scene bg-slate-50 p-4 text-center">
+      <div class="text-xs uppercase tracking-wider font-bold text-slate-500">Sent</div>
+      <div class="font-semibold">“Meet at 4 PM with two blue markers.”</div>
+      <div class="text-2xl my-1" aria-hidden="true">⬇ 📡 ⬇</div>
+      <div class="text-xs uppercase tracking-wider font-bold text-slate-500">Received</div>
+      <div id="cm-got" class="font-display text-xl font-bold text-[#13223b]" aria-live="polite"></div>
+    </div>
+    <div class="flex flex-wrap justify-center gap-2">
+      ${barriers.map(b => `<button data-bk="${b[0]}" class="cm-tog obx-chip" aria-pressed="false" title="${b[2]}">+ ${b[1]}</button>`).join('')}
+      <button id="cm-fb" class="obx-chip" aria-pressed="false">↩ Add feedback loop</button>
+    </div>
+    <div id="cm-msg" class="obx-out text-center" aria-live="polite"></div>
+    <details class="ob-more"><summary>Also: richness ladder — pick the channel</summary>
+      <div class="pt-3 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+        <span class="px-2.5 py-2 rounded-lg bg-slate-100 border">📄 Reports · leanest</span>→
+        <span class="px-2.5 py-2 rounded-lg bg-slate-100 border">✉️ Email</span>→
+        <span class="px-2.5 py-2 rounded-lg bg-blue-50 border border-blue-200">📞 Phone</span>→
+        <span class="px-2.5 py-2 rounded-lg bg-blue-100 border border-blue-300">📹 Video</span>→
+        <span class="px-2.5 py-2 rounded-lg bg-[#123c8c] text-white">🤝 Face-to-face · richest</span>
+      </div>
+      <p class="text-sm text-slate-600 pt-2">Sensitive or tricky news needs a <strong>rich</strong> channel: tone, gestures and instant feedback keep meaning clear. Networks: Chain = rigid order · Wheel = central boss · All-Channel = everyone talks, highest satisfaction.</p>
+    </details>`;
   function paint() {
-    const n = Object.values(b).filter(Boolean).length;
-    const clarity = Math.max(12, 100 - n * 22);
-    document.getElementById('cm-rx').textContent = `Receiver (${clarity}%)`;
-    document.getElementById('cm-rx').className = `px-3 py-2 rounded-xl text-white ${clarity >= 80 ? 'bg-emerald-600' : clarity >= 50 ? 'bg-amber-600' : 'bg-rose-600'}`;
-    document.getElementById('cm-ch').textContent = n ? `Channel (${n} Noise)` : 'Channel (Clear)';
-    const msg = document.getElementById('cm-msg');
-    msg.className = `p-3 rounded-xl border text-xs sm:text-sm text-center ${n === 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`;
-    msg.textContent = n === 0
-      ? 'Crystal clear! Original meaning reached the receiver accurately.'
-      : `${n} barrier(s) dropped message clarity to ~${clarity}%. Ask for feedback to verify!`;
-    el.querySelectorAll('.cm-tog').forEach(btn => {
-      const on = b[btn.dataset.bk];
-      btn.className = `cm-tog px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${on ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200'}`;
-    });
+    const n = on.size;
+    document.getElementById('cm-got').textContent = feedback && n ? garbled[0] + ' ✓ checked!' : garbled[n];
+    document.getElementById('cm-ch').textContent = n ? `Channel · ${n} noise barrier${n > 1 ? 's' : ''}` : 'Channel · clear';
+    const rx = document.getElementById('cm-rx');
+    rx.className = `px-3 py-2 rounded-xl text-white ${feedback || n === 0 ? 'bg-emerald-600' : n <= 2 ? 'bg-amber-600' : 'bg-rose-600'}`;
+    document.getElementById('cm-msg').innerHTML = feedback
+      ? '<strong>Feedback saves it:</strong> “Did you say 4 PM, two blue markers?” — receiver checks, sender confirms. Message sent = message received.'
+      : n === 0 ? '<strong>Crystal clear.</strong> Now add barriers and watch the message twist.'
+      : `<strong>${[...on].map(k => barriers.find(b => b[0] === k)[1]).join(' + ')}</strong> twisted the meaning. Real fix: ask for feedback.`;
+    el.querySelectorAll('.cm-tog').forEach(b => b.setAttribute('aria-pressed', String(on.has(b.dataset.bk))));
+    document.getElementById('cm-fb').setAttribute('aria-pressed', String(feedback));
   }
-  el.querySelectorAll('.cm-tog').forEach(btn => btn.addEventListener('click', () => { b[btn.dataset.bk] = !b[btn.dataset.bk]; paint(); }));
+  el.querySelectorAll('.cm-tog').forEach(b => b.addEventListener('click', () => { on.has(b.dataset.bk) ? on.delete(b.dataset.bk) : on.add(b.dataset.bk); paint(); }));
+  document.getElementById('cm-fb').addEventListener('click', () => { feedback = !feedback; paint(); });
   paint();
 }
 
-// W10: SLII Matcher + Blake & Mouton (9,9)
+
+// W10: SLII readiness slider + Blake & Mouton 9×9 grid you can move in
 function renderVisLeadership(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Situational Leadership (SLII) & Team Management (9,9)';
   const stages = [
-    { d: 'D1 · Beginner', style: 'S1 · Directing', how: 'Give clear step-by-step instructions.' },
-    { d: 'D2 · Learner', style: 'S2 · Coaching', how: 'Guide the task AND encourage why it matters.' },
-    { d: 'D3 · Capable', style: 'S3 · Supporting', how: 'Listen, praise, and decide together.' },
-    { d: 'D4 · Expert', style: 'S4 · Delegating', how: 'Step back, trust them, let them own it.' },
+    ['D1 · Enthusiastic beginner', 'S1 · Directing', 'High commitment, low skill → clear step-by-step instructions.'],
+    ['D2 · Learner', 'S2 · Coaching', 'Guide the task AND encourage why it matters.'],
+    ['D3 · Capable', 'S3 · Supporting', 'Listen, praise, and decide together.'],
+    ['D4 · Expert', 'S4 · Delegating', 'Step back, trust them, let them own it.'],
   ];
+  let task = 9, people = 9;
   el.innerHTML = `
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      ${stages.map((s, i) => `<button data-si="${i}" class="sl-btn p-3 rounded-xl border text-xs font-bold transition">${s.d}</button>`).join('')}
+    <div>
+      <div class="flex justify-between text-xs font-bold"><span>🧭 Follower readiness</span><span id="sl-d" class="text-[#047857]"></span></div>
+      <input id="sl-range" type="range" min="0" max="3" step="1" value="0" class="obx-range" aria-label="Follower readiness from beginner to expert">
+      <div class="flex justify-between text-[11px] text-slate-500"><span>D1 beginner</span><span>D2</span><span>D3</span><span>D4 expert</span></div>
+      <div id="sl-out" class="obx-out mt-2" aria-live="polite"></div>
     </div>
-    <div id="sl-out" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs sm:text-sm"></div>
-  `;
-  function show(i) {
-    const s = stages[i];
-    el.querySelectorAll('.sl-btn').forEach((b, idx) => {
-      b.className = `sl-btn p-3 rounded-xl border text-xs font-bold transition ${idx === i ? 'bg-[#047857] text-white border-[#047857]' : 'bg-slate-50 text-[#13223b] border-slate-200'}`;
-    });
-    document.getElementById('sl-out').innerHTML = `<div class="font-display text-2xl font-bold text-[#13223b]">Use → ${s.style}</div><p class="text-slate-700 mt-1">${s.how} Best overall leaders balance <strong>9 Tasks + 9 People</strong>!</p><details class="ob-more mt-3"><summary>Also: Blake &amp; Mouton (9,9)</summary><p class="pt-2">High concern for <strong>tasks (9)</strong> + high concern for <strong>people (9)</strong> = team management, the strongest style on their grid.</p></details>`;
+    <details class="ob-more" open><summary>Blake &amp; Mouton grid — move the leader</summary>
+      <div class="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+        <svg viewBox="0 0 200 200" class="w-full max-w-[230px] mx-auto" role="img" aria-label="Leadership grid: concern for people vertical, concern for tasks horizontal">
+          <rect x="30" y="10" width="160" height="160" fill="#f8fafc" stroke="#cbd5e1"/>
+          <rect x="110" y="10" width="80" height="80" fill="#d1fae5"/>
+          <text x="150" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">(9,9) TEAM</text>
+          <text x="70" y="30" text-anchor="middle" font-size="11" fill="#64748b">(1,9) snacks only</text>
+          <text x="150" y="160" text-anchor="middle" font-size="11" fill="#64748b">(9,1) yelling coach</text>
+          <circle id="bm-dot" r="10" fill="#b88e28" stroke="#fff" stroke-width="3"/>
+          <text x="110" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Concern for TASKS →</text>
+          <text x="14" y="95" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 14 95)" text-anchor="middle">Concern for PEOPLE →</text>
+        </svg>
+        <div class="space-y-3 text-xs font-bold">
+          <label class="block">📋 Tasks <span id="bm-t">9</span>/9<input id="bm-task" type="range" min="1" max="9" value="9" class="obx-range" aria-label="Concern for tasks"></label>
+          <label class="block">🧸 People <span id="bm-p">9</span>/9<input id="bm-people" type="range" min="1" max="9" value="9" class="obx-range" aria-label="Concern for people"></label>
+          <div id="bm-out" class="obx-out" aria-live="polite"></div>
+        </div>
+      </div>
+    </details>`;
+  function showSl(i) {
+    document.getElementById('sl-d').textContent = stages[i][0];
+    document.getElementById('sl-out').innerHTML = `<strong class="text-base">Match it → ${stages[i][1]}</strong><br>${stages[i][2]}`;
   }
-  el.querySelectorAll('.sl-btn').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.si))));
-  show(0);
+  function showBm() {
+    document.getElementById('bm-t').textContent = task;
+    document.getElementById('bm-p').textContent = people;
+    const dot = document.getElementById('bm-dot');
+    dot.setAttribute('cx', 30 + (task - 1) / 8 * 160);
+    dot.setAttribute('cy', 170 - (people - 1) / 8 * 160);
+    const label = task >= 8 && people >= 8 ? '🏆 <strong>(9,9) Team management</strong> — high tasks AND high people. The strongest style on the grid.'
+      : task >= 8 && people <= 3 ? '📋 <strong>Task-only (9,1):</strong> strict coach yells nonstop — kids score, then quit in tears.'
+      : people >= 8 && task <= 3 ? '🧸 <strong>People-only (1,9):</strong> super sweet coach, everyone smiles — loses every match.'
+      : `You are at <strong>(${task},${people})</strong>. Slide both concerns up toward (9,9).`;
+    document.getElementById('bm-out').innerHTML = label;
+  }
+  document.getElementById('sl-range').addEventListener('input', e => showSl(Number(e.target.value)));
+  document.getElementById('bm-task').addEventListener('input', e => { task = Number(e.target.value); showBm(); });
+  document.getElementById('bm-people').addEventListener('input', e => { people = Number(e.target.value); showBm(); });
+  showSl(0); showBm();
 }
 
-// W11: 5 Bases of Power Cards
+
+// W11: Leave-the-chair simulation + dependence I·S·N switches
 function renderVisPower(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Formal vs. Personal Power (Chair vs. You)';
   const bases = [
-    { type: 'Formal (Chair)', n: 'Legitimate', r: 'Compliance', d: 'From your official title.' },
-    { type: 'Formal (Chair)', n: 'Reward', r: 'Compliance', d: 'Control over bonuses/perks.' },
-    { type: 'Formal (Chair)', n: 'Coercive', r: 'Resistance', d: 'Fear & punishment.' },
-    { type: 'Personal (You)', n: 'Expert', r: 'Commitment', d: 'Rare skill & knowledge.' },
-    { type: 'Personal (You)', n: 'Referent', r: 'Commitment', d: 'Trust, respect & admiration.' },
+    ['Formal', '🪑 Legitimate', 'Compliance', 'From your official title.'],
+    ['Formal', '🎁 Reward', 'Compliance', 'Control over bonuses & perks.'],
+    ['Formal', '⚠️ Coercive', 'Resistance', 'Fear & punishment.'],
+    ['Personal', '🧠 Expert', 'Commitment', 'Rare skill & knowledge.'],
+    ['Personal', '❤️ Referent', 'Commitment', 'Trust, respect & admiration.'],
   ];
-  el.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-    ${bases.map(b => `
-      <div class="p-3.5 rounded-2xl border ${b.type.startsWith('Personal') ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200'} flex flex-col justify-between gap-2">
-        <div>
-          <span class="text-xs font-bold uppercase ${b.type.startsWith('Personal') ? 'text-[#123c8c]' : 'text-slate-500'}">${b.type}</span>
-          <div class="font-bold text-sm text-[#13223b] mt-0.5">${b.n}</div>
-          <p class="text-xs text-slate-600 mt-1">${b.d}</p>
+  let left = false;
+  const dep = { i: true, s: true, n: false };
+  el.innerHTML = `
+    <div class="flex flex-wrap items-center gap-3">
+      <button id="pw-leave" class="obx-chip obx-on" aria-pressed="false">🚶 Leave the chair (change jobs)</button>
+      <span id="pw-who" class="text-sm font-bold text-[#13223b]">You are sitting in the manager’s chair 🪑</span>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
+      ${bases.map((b, i) => `<div data-pw="${i}" class="obx-fade p-3.5 rounded-2xl border ${b[0] === 'Personal' ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-300'}">
+        <div class="text-[11px] font-bold uppercase ${b[0] === 'Personal' ? 'text-[#123c8c]' : 'text-slate-500'}">${b[0]}${b[0] === 'Formal' ? ' · chair' : ' · you'}</div>
+        <div class="font-bold text-sm mt-0.5">${b[1]}</div><p class="text-xs text-slate-600 mt-1">${b[3]}</p>
+        <div class="pt-2 mt-2 border-t border-slate-200 text-xs font-bold ${b[2] === 'Commitment' ? 'text-emerald-700' : b[2] === 'Resistance' ? 'text-rose-600' : 'text-amber-700'}">→ ${b[2]}</div>
+      </div>`).join('')}
+    </div>
+    <div id="pw-out" class="obx-out" aria-live="polite"></div>
+    <details class="ob-more"><summary>Also: why people depend on you — I · S · N</summary>
+      <div class="pt-3 space-y-3">
+        <p class="text-sm text-slate-600">Only water bottle in a desert 💧 — power grows when what you control is:</p>
+        <div class="flex flex-wrap gap-2">
+          ${[['i', 'Important'], ['s', 'Scarce'], ['n', 'Non-substitutable']].map(([k, l]) => `<button data-dep="${k}" class="obx-chip" aria-pressed="${dep[k]}">${l}</button>`).join('')}
         </div>
-        <div class="pt-2 border-t border-slate-200/70 text-xs font-bold ${b.r === 'Commitment' ? 'text-emerald-700' : b.r === 'Resistance' ? 'text-rose-600' : 'text-amber-700'}">→ ${b.r}</div>
+        <div class="h-4 rounded-full bg-slate-100 overflow-hidden"><div id="dep-bar" class="h-full rounded-full obx-fade" style="background:#123c8c"></div></div>
+        <div id="dep-out" class="text-sm font-semibold text-[#13223b]" aria-live="polite"></div>
+        <p class="text-[11px] text-slate-400">Bar is a qualitative picture of the textbook rule, not measured data. Soft tactics (rational persuasion, consultation) beat hard pressure.</p>
       </div>
-    `).join('')}
-  </div>`;
+    </details>`;
+  function paint() {
+    el.querySelectorAll('[data-pw]').forEach((card, i) => {
+      const formal = bases[i][0] === 'Formal';
+      card.style.opacity = left && formal ? .28 : 1;
+      card.style.filter = left && formal ? 'grayscale(1)' : 'none';
+      card.style.transform = left && !formal ? 'translateY(-4px)' : 'none';
+    });
+    document.getElementById('pw-leave').textContent = left ? '🪑 Sit back in the chair' : '🚶 Leave the chair (change jobs)';
+    document.getElementById('pw-leave').setAttribute('aria-pressed', String(left));
+    document.getElementById('pw-who').textContent = left ? 'You left. The chair stayed behind 🪑' : 'You are sitting in the manager’s chair 🪑';
+    document.getElementById('pw-out').innerHTML = left
+      ? '<strong>Formal power stayed with the chair</strong> — title, rewards and punishment belong to the seat. <strong>Expert + Referent travelled with YOU</strong> — and they earn commitment, the strongest response.'
+      : 'Tap <strong>Leave the chair</strong> and watch which powers follow you out the door.';
+    const n = Object.values(dep).filter(Boolean).length;
+    document.getElementById('dep-bar').style.width = [8, 38, 68, 100][n] + '%';
+    document.getElementById('dep-out').textContent = ['No dependence — no power over anyone.', 'A little dependence.', 'Strong dependence — real power growing.', 'Maximum dependence: important + scarce + no substitute = power!'][n];
+    el.querySelectorAll('[data-dep]').forEach(b => b.setAttribute('aria-pressed', String(dep[b.dataset.dep])));
+  }
+  document.getElementById('pw-leave').addEventListener('click', () => { left = !left; paint(); });
+  el.querySelectorAll('[data-dep]').forEach(b => b.addEventListener('click', () => { dep[b.dataset.dep] = !dep[b.dataset.dep]; paint(); }));
+  paint();
 }
 
-// W12: Fixed Pie vs Bigger Pie SVG + Orange Story
+
+// W12: Orange negotiation simulator + Thomas–Kilmann style map
 function renderVisConflict(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Fixed Pie vs. Bigger Pie (Win–Win Negotiation)';
+  const modes = {
+    compete: ['😤 Compete (fixed pie)', 100, 0, 'One sister grabs the whole orange. Winner + loser — relationship pays.'],
+    compromise: ['✂️ Compromise (split it)', 50, 50, 'Half each. Fair-looking… but juice sister loses half her juice, peel sister half her peel.'],
+    collaborate: ['🍊 Collaborate (ask WHY)', 100, 100, 'One wants juice, other wants peel for cake → 100% juice + 100% peel. Bigger pie, true win–win!'],
+  };
+  let cur = 'compromise';
+  const styles = [['Competing', 88, 14, 'High assert · low cooperate'], ['Collaborating', 88, 86, 'High assert · high cooperate = win–win'], ['Compromising', 50, 50, 'Middle · middle — split the difference'], ['Avoiding', 14, 14, 'Low · low — walk away'], ['Accommodating', 14, 86, 'Low assert · high cooperate — give in']];
   el.innerHTML = `
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-      <svg viewBox="0 0 360 118" class="w-full max-w-md mx-auto">
-        <g transform="translate(82,54)">
-          <circle r="38" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
-          <path d="M0,0 L38,0 A38,38 0 0,1 -19,33 Z" fill="#f97316"/>
-          <line x1="0" y1="0" x2="0" y2="-38" stroke="#b45309" stroke-width="2"/>
-          <text x="0" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">Fixed Pie (Fight)</text>
-        </g>
-        <text x="180" y="58" text-anchor="middle" font-size="18" font-weight="700" fill="#123c8c">VS</text>
-        <g transform="translate(278,54)">
-          <circle r="44" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
-          <circle r="28" fill="#6ee7b7" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 3"/>
-          <text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">WIN–WIN</text>
-          <text x="0" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Bigger Pie (Collaborate)</text>
-        </g>
-      </svg>
-      <div class="space-y-2.5 text-xs sm:text-sm">
-        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><strong class="text-amber-900">Distributive (Fixed Pie):</strong> One person’s gain is the other’s loss.</div>
-        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><strong class="text-emerald-900">Integrative (Bigger Pie):</strong> Ask <em>WHY</em> — one sister gets 100% of the orange juice, the other gets 100% of the peel!</div>
+    <div class="flex flex-wrap gap-2">${Object.entries(modes).map(([k, v]) => `<button data-cf="${k}" class="obx-chip" aria-pressed="${k === cur}">${v[0]}</button>`).join('')}</div>
+    <div class="grid grid-cols-1 sm:grid-cols-[auto,1fr] gap-4 items-center">
+      <div class="text-center text-7xl" id="cf-orange" aria-hidden="true">🍊</div>
+      <div class="space-y-2.5 text-xs font-bold">
+        <div>🧃 Sister A · juice <span id="cf-ja"></span><div class="h-4 rounded-full bg-slate-100 overflow-hidden mt-1"><div id="cf-jbar" class="h-full obx-fade" style="background:#f97316"></div></div></div>
+        <div>🍰 Sister B · peel <span id="cf-pb"></span><div class="h-4 rounded-full bg-slate-100 overflow-hidden mt-1"><div id="cf-pbar" class="h-full obx-fade" style="background:#059669"></div></div></div>
       </div>
     </div>
-  `;
+    <div id="cf-out" class="obx-out" aria-live="polite"></div>
+    <details class="ob-more"><summary>Also: the 5 conflict styles map</summary>
+      <div class="pt-3 grid grid-cols-1 sm:grid-cols-[auto,1fr] gap-4 items-center">
+        <svg viewBox="0 0 200 200" class="w-full max-w-[220px] mx-auto" role="img" aria-label="Thomas Kilmann grid: assertiveness vertical, cooperativeness horizontal">
+          <rect x="30" y="10" width="160" height="160" fill="#f8fafc" stroke="#cbd5e1"/>
+          <rect x="110" y="10" width="80" height="80" fill="#d1fae5"/>
+          ${styles.map((s, i) => `<g data-cf-style="${i}"><circle cx="${30 + s[2] / 100 * 160}" cy="${170 - s[1] / 100 * 160}" r="9" fill="#fff" stroke="#0f766e" stroke-width="3"/><text x="${30 + s[2] / 100 * 160}" y="${174 - s[1] / 100 * 160}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">${i + 1}</text></g>`).join('')}
+          <text x="110" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Cooperativeness →</text>
+          <text x="14" y="95" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 14 95)" text-anchor="middle">Assertiveness →</text>
+        </svg>
+        <div class="space-y-1.5">${styles.map((s, i) => `<button data-cf-pick="${i}" class="obx-chip w-full text-left" aria-pressed="false">${i + 1} · ${s[0]}</button>`).join('')}
+        <div id="cf-style-out" class="text-sm text-slate-700 pt-1" aria-live="polite">Tap a style. Moderate <strong>task</strong> conflict can boost ideas; <strong>relationship</strong> conflict almost always hurts. Know your <strong>BATNA</strong> — best backup if you walk away.</div></div>
+      </div>
+    </details>`;
+  function paint() {
+    const m = modes[cur];
+    el.querySelectorAll('[data-cf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cf === cur)));
+    document.getElementById('cf-orange').textContent = cur === 'compete' ? '😤🍊' : cur === 'compromise' ? '🍊✂️' : '🍊🎉';
+    document.getElementById('cf-ja').textContent = m[1] + '%';
+    document.getElementById('cf-pb').textContent = m[2] + '%';
+    document.getElementById('cf-jbar').style.width = m[1] + '%';
+    document.getElementById('cf-pbar').style.width = m[2] + '%';
+    document.getElementById('cf-out').innerHTML = `<strong>${m[0]}:</strong> ${m[3]}`;
+  }
+  el.querySelectorAll('[data-cf]').forEach(b => b.addEventListener('click', () => { cur = b.dataset.cf; paint(); }));
+  el.querySelectorAll('[data-cf-pick]').forEach(b => b.addEventListener('click', () => {
+    const s = styles[Number(b.dataset.cfPick)];
+    el.querySelectorAll('[data-cf-pick]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('cf-style-out').innerHTML = `<strong>${s[0]}:</strong> ${s[3]}.`;
+  }));
+  paint();
 }
+
 
 // W13: 4 Org Design SVGs + Span of Control Calculator
 function renderVisSpan(el, titleEl) {
@@ -907,7 +1149,13 @@ function renderVisSpan(el, titleEl) {
       <div id="od-svg" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center min-h-[125px]"></div>
       <div class="space-y-2 text-xs sm:text-sm">
         <div id="od-desc" class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-slate-700"></div>
-        <details class="ob-more"><summary>Also: span of control, in numbers</summary><div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs mt-3"><strong>Span of Control Proof:</strong> For 4,096 workers → Span 4 needs <strong>1,365 managers</strong> (7 levels), vs. Span 8 needs only <strong>585 managers</strong> (5 levels)!</div></details>
+        <details class="ob-more" open><summary>Span of control — try it: 4,096 workers</summary>
+          <div class="pt-3 space-y-2 text-xs font-bold">
+            <label class="block">👥 Workers per manager (span) <span id="span-v">4</span>
+              <input id="span-rng" type="range" min="2" max="12" step="1" value="4" class="obx-range" aria-label="Span of control"></label>
+            <div id="span-out" class="obx-out" aria-live="polite"></div>
+            <p class="text-[11px] text-slate-400 font-normal">Exact textbook maths: span 4 → 1,365 managers, span 8 → 585. Wider span = fewer layers = lower cost.</p>
+          </div></details>
       </div>
     </div>
   `;
@@ -919,73 +1167,167 @@ function renderVisSpan(el, titleEl) {
     document.getElementById('od-desc').innerHTML = `<strong>${designs[i].n} Design:</strong> ${designs[i].d}`;
   }
   el.querySelectorAll('.od-btn').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.od))));
+  document.getElementById('span-rng').addEventListener('input', e => {
+    const span = Number(e.target.value);
+    document.getElementById('span-v').textContent = span;
+    let people = 4096, managers = 0, levels = 0;
+    while (people > 1) { people = Math.ceil(people / span); managers += people; levels++; }
+    document.getElementById('span-out').innerHTML = `Span <strong>${span}</strong> → <strong>${managers.toLocaleString('en-IN')} managers</strong> in <strong>${levels + 1} levels</strong> for 4,096 workers.`;
+  });
+  document.getElementById('span-rng').dispatchEvent(new Event('input'));
   show(2);
 }
 
-// W14: Schein's Culture Onion SVG
+// W14: Peel the culture onion + socialisation journey
 function renderVisSchein(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Schein’s 3-Layer Culture Onion';
+  const layers = [
+    ['1 · Artefacts', '👕', 'What you SEE on day one: dress, logos, office, cheers. Easiest to spot, easiest to change.', '#2563eb'],
+    ['2 · Espoused values', '📜', 'What the poster SAYS: “Be kind & curious.” Stated strategy and goals.', '#d97706'],
+    ['3 · Basic assumptions', '❤️', 'What everyone BELIEVES without saying: how we act when no boss watches. Deepest — hardest to change.', '#123c8c'],
+  ];
+  const journey = [['Pre-arrival', '🎒', 'Before joining: what you already believe and expect.'], ['Encounter', '😲', 'Reality check: “Oh, this place works differently!”'], ['Metamorphosis', '🦋', 'Settled in: the culture now feels like your own.']];
+  let cur = 0, j = 0;
   el.innerHTML = `
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
-      <svg viewBox="0 0 280 155" class="w-full max-w-[270px] mx-auto">
-        <ellipse cx="140" cy="78" rx="132" ry="70" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-        <text x="140" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">1. ARTIFACTS (Visible)</text>
-        <ellipse cx="140" cy="84" rx="96" ry="50" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-        <text x="140" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">2. ESPOUSED VALUES</text>
-        <ellipse cx="140" cy="92" rx="58" ry="30" fill="#123c8c"/>
-        <text x="140" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#f1d27a">3. ASSUMPTIONS</text>
-        <text x="140" y="102" text-anchor="middle" font-size="12" fill="#dbeafe">(Deepest Core)</text>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+      <svg viewBox="0 0 280 170" class="w-full max-w-[280px] mx-auto" role="img" aria-label="Culture onion with three layers">
+        <ellipse data-onion="0" cx="140" cy="85" rx="132" ry="76" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
+        <ellipse data-onion="1" cx="140" cy="92" rx="96" ry="54" fill="#fef3c7" stroke="#d97706" stroke-width="3"/>
+        <ellipse data-onion="2" cx="140" cy="100" rx="58" ry="32" fill="#123c8c"/>
+        <text x="140" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">1 · ARTEFACTS (visible)</text>
+        <text x="140" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">2 · ESPOUSED VALUES</text>
+        <text x="140" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="#f1d27a">3 · ASSUMPTIONS</text>
       </svg>
-      <div class="grid grid-cols-2 gap-2.5 text-xs">
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong class="text-[#123c8c]">Stories</strong><p class="text-slate-600 mt-1">Founder legends &amp; wins.</p></div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong class="text-[#123c8c]">Rituals</strong><p class="text-slate-600 mt-1">Weekly traditions &amp; awards.</p></div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong class="text-[#123c8c]">Symbols</strong><p class="text-slate-600 mt-1">Dress, desks &amp; office perks.</p></div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong class="text-[#123c8c]">Language</strong><p class="text-slate-600 mt-1">Shared terms &amp; slogans.</p></div>
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap gap-2">${layers.map((l, i) => `<button data-layer="${i}" class="obx-chip" aria-pressed="${i === 0}">${l[1]} ${l[0]}</button>`).join('')}</div>
+        <div id="onion-out" class="obx-out" aria-live="polite"></div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          ${[['📖 Stories', 'Founder legends & wins'], ['🎉 Rituals', 'Weekly traditions & awards'], ['👕 Symbols', 'Dress, desks & perks'], ['🗣 Language', 'Shared terms & slogans']].map(x => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><strong>${x[0]}</strong><div class="text-slate-600">${x[1]}</div></div>`).join('')}
+        </div>
       </div>
     </div>
-  `;
+    <details class="ob-more"><summary>Also: joining a culture — 3 socialisation steps</summary>
+      <div class="pt-3 space-y-3">
+        <div class="flex flex-wrap gap-2">${journey.map((s, i) => `<button data-journey="${i}" class="obx-chip" aria-pressed="${i === 0}">${s[1]} ${i + 1} · ${s[0]}</button>`).join('')}</div>
+        <div id="journey-out" class="obx-out" aria-live="polite"></div>
+        <p class="text-sm text-slate-600">4 culture types: <strong>Clan</strong> family · <strong>Adhocracy</strong> creative · <strong>Hierarchy</strong> rules · <strong>Market</strong> results. Culture = deep personality; climate = today’s mood.</p>
+      </div>
+    </details>`;
+  function paint() {
+    el.querySelectorAll('[data-layer]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === cur)));
+    el.querySelectorAll('[data-onion]').forEach((o, i) => o.setAttribute('stroke-width', i === cur ? 6 : 3));
+    document.getElementById('onion-out').innerHTML = `<strong>${layers[cur][1]} ${layers[cur][0]}:</strong> ${layers[cur][2]}`;
+    el.querySelectorAll('[data-journey]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === j)));
+    document.getElementById('journey-out').innerHTML = `<strong>${journey[j][1]} ${journey[j][0]}:</strong> ${journey[j][2]}`;
+  }
+  el.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.layer); paint(); }));
+  el.querySelectorAll('[data-journey]').forEach(b => b.addEventListener('click', () => { j = Number(b.dataset.journey); paint(); }));
+  paint();
 }
 
-// W15: Lewin's Ice Cube + Force Field Bar Chart (Chart.js)
+
+// W15: Reshape the ice cube + force-field balance you can tip
 function renderVisLewin(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Lewin’s 3 Steps & Force Field Analysis';
+  const steps = [
+    ['1 · Unfreeze', '🧊', 'Show WHY change is needed. Hammering a frozen cube cracks it — melt old habits first.'],
+    ['2 · Move', '💧', 'Pour into the new mould: train, coach, practise the new way.'],
+    ['3 · Refreeze', '⭐', 'Lock the new shape: update norms, rewards and rules — or it snaps back like a rubber band.'],
+  ];
+  let cur = 0, drive = 2, restrain = 2;
   el.innerHTML = `
-    <div class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
-        <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200"><div class="text-lg">🔥</div><div class="font-display text-xl font-bold text-sky-900">1. Unfreeze</div><p class="text-xs text-slate-600">Melt old habits first.</p></div>
-        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300"><div class="text-lg">💧</div><div class="font-display text-xl font-bold text-amber-900">2. Move</div><p class="text-xs text-slate-600">Shape the new workflow.</p></div>
-        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-lg">❄️</div><div class="font-display text-xl font-bold text-emerald-900">3. Refreeze</div><p class="text-xs text-slate-600">Lock it in permanently.</p></div>
-      </div>
-      <details class="ob-more"><summary>Also: force field — push vs. pull</summary><div class="relative h-48 mt-3"><canvas id="ob-force-chart"></canvas></div><p class="text-xs text-slate-400">Bar lengths are illustrative examples, not measured data.</p></details>
+    <div class="obx-scene bg-gradient-to-b from-sky-50 to-white p-4 text-center">
+      <div id="ice" class="text-7xl py-2 obx-fade" aria-hidden="true">🧊</div>
+      <div class="flex justify-center gap-2 flex-wrap">${steps.map((s, i) => `<button data-ice="${i}" class="obx-chip" aria-pressed="${i === 0}">${s[1]} ${s[0]}</button>`).join('')}</div>
+      <div id="ice-out" class="obx-out mt-3 text-left" aria-live="polite"></div>
     </div>
-  `;
-  const chart = typeof Chart !== 'undefined' ? new Chart(document.getElementById('ob-force-chart'), {
-    type: 'bar',
-    data: {
-      labels: ['New Tech', 'Competition', 'Vision', 'Habit', 'Fear', 'Insecurity'],
-      datasets: [{ data: [85, 72, 68, -60, -52, -45], backgroundColor: ['#123c8c', '#123c8c', '#123c8c', '#b88e28', '#b88e28', '#b88e28'], borderRadius: 6 }],
-    },
-    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: -100, max: 100 } } },
-  }) : null;
-  if (chart) state.activeChart = chart;
+    <details class="ob-more" open><summary>Force field — tip the balance</summary>
+      <div class="pt-3 space-y-3 text-xs font-bold">
+        <label class="block">➡️ Driving forces (new tech · competition · vision) <span id="ff-d"></span>
+          <input id="ff-drive" type="range" min="0" max="4" step="1" value="2" class="obx-range" aria-label="Driving forces strength"></label>
+        <label class="block">⬅️ Restraining forces (habit · fear · insecurity) <span id="ff-r"></span>
+          <input id="ff-restrain" type="range" min="0" max="4" step="1" value="2" class="obx-range" aria-label="Restraining forces strength"></label>
+        <div class="relative h-8 rounded-full bg-slate-100 overflow-hidden">
+          <div id="ff-bar" class="absolute top-0 bottom-0 obx-fade" style="background:#123c8c"></div>
+          <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-[#b88e28]"></div>
+          <div id="ff-dot" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-lg obx-actor" aria-hidden="true">🧊</div>
+        </div>
+        <div id="ff-out" class="obx-out" aria-live="polite"></div>
+        <p class="text-[11px] text-slate-400 font-normal">Sliders are a qualitative picture of Lewin’s idea, not measured data. Smart change shrinks restraining forces (educate, involve, support) instead of only pushing harder — coercion last. External triggers: PESTEL.</p>
+      </div>
+    </details>`;
+  function paint() {
+    el.querySelectorAll('[data-ice]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === cur)));
+    document.getElementById('ice').textContent = steps[cur][1];
+    document.getElementById('ice-out').innerHTML = `<strong>${steps[cur][0]}:</strong> ${steps[cur][2]}`;
+    document.getElementById('ff-d').textContent = '●'.repeat(drive) + '○'.repeat(4 - drive);
+    document.getElementById('ff-r').textContent = '●'.repeat(restrain) + '○'.repeat(4 - restrain);
+    const pos = 50 + (drive - restrain) * 11;
+    document.getElementById('ff-dot').style.left = pos + '%';
+    const bar = document.getElementById('ff-bar');
+    bar.style.left = Math.min(50, pos) + '%'; bar.style.width = Math.abs(pos - 50) + '%';
+    document.getElementById('ff-out').innerHTML = drive > restrain
+      ? '<strong>Driving wins → change moves.</strong> Now refreeze it so it sticks.'
+      : drive < restrain ? '<strong>Restraining wins → status quo.</strong> Pushing harder breeds fear; first reduce habit & insecurity.'
+      : '<strong>Perfectly balanced → frozen status quo.</strong> Tip either side to move.';
+  }
+  el.querySelectorAll('[data-ice]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.ice); paint(); }));
+  document.getElementById('ff-drive').addEventListener('input', e => { drive = Number(e.target.value); paint(); });
+  document.getElementById('ff-restrain').addEventListener('input', e => { restrain = Number(e.target.value); paint(); });
+  paint();
 }
 
-// W16: Triple Bottom Line + Carroll's CSR Pyramid
+
+// W16: Triple-bottom-line pillars + diversity depth dive + CSR pyramid
 function renderVisTriple(el, titleEl) {
   if (titleEl) titleEl.textContent = 'Modern OB Pillars & Carroll’s CSR Pyramid';
+  const pillars = [
+    ['👥 People', '#123c8c', 'Diversity & respect: surface traits you see + deep values and ideas you discover. Watch stereotype threat — worrying you’ll confirm a label drains focus.'],
+    ['🌍 Planet', '#059669', 'Sustainability: clean energy, less waste, long-term care for the environment.'],
+    ['💰 Profit', '#b45309', 'Honest financial strength & fair pay — earned ethically, not at any cost.'],
+  ];
+  const csr = [['Philanthropic', 'Help society — be a good citizen'], ['Ethical', 'Do what is right, beyond the law'], ['Legal', 'Obey the laws'], ['Economic', 'Stay profitable — the foundation']];
+  const ethics = [['Utilitarian', 'Greatest good for the greatest number'], ['Rights', 'Protect privacy, free speech, whistle-blowers'], ['Justice', 'Fair rules, fairly applied']];
+  let cur = 0, depth = 0;
   el.innerHTML = `
-    <div>
-      <div class="space-y-2 text-xs">
-        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><strong class="text-[#123c8c]">People (Diversity &amp; Respect):</strong> Surface (age, gender) + Deep (values, ideas).</div>
-        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><strong class="text-emerald-900">Planet (Sustainability):</strong> Clean energy, less waste, long-term care.</div>
-        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><strong class="text-amber-900">Profit (Ethics):</strong> Honest financial strength &amp; fair pay.</div>
-      </div>
-      <details class="ob-more mt-4"><summary>Also: Carroll’s CSR pyramid</summary><div class="flex flex-col items-center gap-1.5 text-center text-xs font-bold pt-3 max-w-xl mx-auto">
-        <div class="w-2/5 py-2 px-2 rounded-xl bg-[#b88e28] text-white">Philanthropic (Help society)</div>
-        <div class="w-3/5 py-2 px-2 rounded-xl bg-[#123c8c] text-white">Ethical (Do what’s right)</div>
-        <div class="w-4/5 py-2 px-2 rounded-xl bg-sky-700 text-white">Legal (Obey laws)</div>
-        <div class="w-full py-2 px-2 rounded-xl bg-slate-800 text-white">Economic (Stay profitable)</div>
-      </div></details>
+    <div class="grid grid-cols-3 gap-2.5">
+      ${pillars.map((p, i) => `<button data-pillar="${i}" aria-pressed="${i === 0}" class="obx-fade rounded-2xl p-3 sm:p-4 text-white font-bold text-sm sm:text-base min-h-[76px]" style="background:${p[1]}">${p[0]}<span class="block text-[11px] font-semibold opacity-80 mt-1">${['include everyone', 'protect the earth', 'earn honestly'][i]}</span></button>`).join('')}
     </div>
-  `;
+    <div id="pillar-out" class="obx-out" aria-live="polite"></div>
+    <div>
+      <div class="flex justify-between text-xs font-bold"><span>🎨 Diversity iceberg — dive deeper</span><span id="depth-lbl" class="text-[#123c8c]">Surface</span></div>
+      <input id="depth-range" type="range" min="0" max="2" step="1" value="0" class="obx-range" aria-label="Diversity depth from surface to deep">
+      <div id="depth-out" class="text-sm text-slate-700" aria-live="polite"></div>
+    </div>
+    <details class="ob-more"><summary>Also: Carroll’s CSR pyramid & 3 ethical lenses</summary>
+      <div class="pt-3 space-y-3">
+        <div class="flex flex-col items-center gap-1.5 text-center text-xs font-bold max-w-xl mx-auto">
+          ${csr.map((c, i) => `<button data-csr="${i}" aria-pressed="false" class="obx-fade py-2.5 px-2 rounded-xl text-white" style="width:${40 + i * 20}%;background:${['#b88e28', '#123c8c', '#0369a1', '#1e293b'][i]}">${c[0]}</button>`).join('')}
+        </div>
+        <div id="csr-out" class="obx-out" aria-live="polite">Tap a pyramid layer. CSR = voluntarily helping society & environment beyond what law forces.</div>
+        <div class="flex flex-wrap gap-2">${ethics.map((e, i) => `<button data-ethic="${i}" class="obx-chip" aria-pressed="false">🔭 ${e[0]}</button>`).join('')}</div>
+        <div id="ethic-out" class="text-sm text-slate-700" aria-live="polite">Three lenses for an ethical decision — tap one. Plus work–life balance: boundaries against always-on emails and burnout.</div>
+      </div>
+    </details>`;
+  const depths = [['Surface', '👀 Age, gender, appearance — the tip of the iceberg, all you see at first.'], ['Getting to know', '💬 Habits, humour, working style start to show.'], ['Deep level', '❤️ Values, kindness, work ethic — this is what really predicts how well a team clicks.']];
+  function paint() {
+    el.querySelectorAll('[data-pillar]').forEach((b, i) => { b.setAttribute('aria-pressed', String(i === cur)); b.style.opacity = i === cur ? 1 : .55; b.style.transform = i === cur ? 'translateY(-3px)' : 'none'; });
+    document.getElementById('pillar-out').innerHTML = `<strong>${pillars[cur][0]}:</strong> ${pillars[cur][2]}`;
+    document.getElementById('depth-lbl').textContent = depths[depth][0];
+    document.getElementById('depth-out').innerHTML = `<strong>${depths[depth][0]}:</strong> ${depths[depth][1]}`;
+  }
+  el.querySelectorAll('[data-pillar]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.pillar); paint(); }));
+  document.getElementById('depth-range').addEventListener('input', e => { depth = Number(e.target.value); paint(); });
+  el.querySelectorAll('[data-csr]').forEach(b => b.addEventListener('click', () => {
+    const c = csr[Number(b.dataset.csr)];
+    el.querySelectorAll('[data-csr]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('csr-out').innerHTML = `<strong>${c[0]} responsibility:</strong> ${c[1]}.`;
+  }));
+  el.querySelectorAll('[data-ethic]').forEach(b => b.addEventListener('click', () => {
+    const e = ethics[Number(b.dataset.ethic)];
+    el.querySelectorAll('[data-ethic]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('ethic-out').innerHTML = `<strong>${e[0]} lens:</strong> ${e[1]}.`;
+  }));
+  paint();
 }
+
