@@ -5,7 +5,7 @@ A clean, modular, installable Progressive Web App (**DH Guide**) built for stude
 - Opens on the **DH Guide Subjects Hub** (`Mu‘āṣara`, `Organisational Behaviour`, `The Divine Reality`, `Al-Hikam al-‘Ata’iyya`).
 - Tapping **Mu‘āṣara** opens its **Chapters** page, including **Chapter Two: Man’s Creation** — 5 hadiths on human creation (embryo, Adam, heredity, 360 joints, breastfeeding) with visual labs, ELI10, quizzes and on-device mastered progress, from the PDF prepared by Liyakath PK (16153).
 - Tapping **Chapter 1: Treasures in the Sunnah** launches the full interactive cosmic voyage with all 13 Hadīths, verified Arabic *matn*, grading badges, and live HTML5 Canvas simulations.
-- Tapping **Organisational Behaviour** opens the full 16-week DHIU syllabus (4 parts) with simple analogies, interactive labs, quizzes, cheat sheets, and on-device mastered-week progress.
+- Tapping **Organisational Behaviour** opens the full 16-week DHIU syllabus (4 parts) as 16 explorable worlds — one-look exam poster with answer skeleton first, then a story world per week (characters, choices with consequences, 3 missions, ⭐⭐⭐), quizzes, and on-device mastered-week progress. (v23)
 - Tapping **Al-Hikam al-‘Ata’iyya** opens Ibn ‘Ata Allah's 40 wisdoms (al-Sharqawi commentary) as 16 simple visual lessons (4 parts) with Arabic sayings, tap labs, quizzes, memory cheats, and on-device mastered-lesson progress.
 - Tapping **The Divine Reality** opens Hamza Andreas Tzortzis’s 16 chapters (4 parts) as original Explain-Like-I’m-10 summaries, each with a unique interactive visual lab, quiz, memory cheat, and on-device mastered-chapter progress.
 

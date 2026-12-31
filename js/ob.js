@@ -60,14 +60,7 @@ function toggleObMastered(weekNum) {
   if (data && state.view === 'ob') renderObWeek(data);
 }
 
-const OB_LAB_TITLES = {
-  luthans: 'Iceberg', ipo: 'I → P → O', ocean: 'OCEAN sliders',
-  attribution: 'D-C-C detective', stress: 'Stress curve', maslow: 'Needs pyramid',
-  mps: 'Motivation maths', equilibrium: 'Team stages', comm: 'Noise test',
-  leadership: 'Match the leader', power: 'Chair or you?', conflict: 'Two pies',
-  span: 'Team blueprints', schein: 'Culture onion', lewin: 'Ice cube',
-  triple: 'People · Planet · Profit',
-};
+const OB_LAB_TITLES = {}; // world names come from OB_WORLDS
 
 function obCleanText(t) {
   return String(t || '').replace(/\*\*/g, '').replace(/\*/g, '');
@@ -108,6 +101,21 @@ function obEnsureStyles() {
   .obx-fade{transition:opacity .5s ease,filter .5s ease,transform .5s ease}
   .obx-anchor{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:10px 12px}
   .obx-range{width:100%;height:36px;accent-color:#123c8c;touch-action:pan-y}
+  .obw-scene{position:relative;border-radius:24px;overflow:hidden;min-height:210px;color:#fff}
+  .obw-hero{font-size:76px;line-height:1;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));animation:obwBob 2.6s ease-in-out infinite}
+  .obw-cast{font-size:34px;animation:obwBob 3.2s ease-in-out infinite}
+  .obw-cast:nth-child(2){animation-delay:.5s}.obw-cast:nth-child(3){animation-delay:1s}
+  @keyframes obwBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  .obw-opt{min-height:64px;border-radius:18px;border:2px solid #e2e8f0;background:#f8fafc;padding:12px;text-align:left;font-weight:700;color:#1e293b;cursor:pointer;touch-action:manipulation;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+  .obw-opt:active{transform:scale(.97)}
+  .obw-opt.obw-good{background:#ecfdf5;border-color:#10b981;color:#065f46}
+  .obw-opt.obw-bad{background:#fff1f2;border-color:#f43f5e;color:#881337;opacity:.75}
+  .obw-opt.obw-picked{background:#eff6ff;border-color:#123c8c}
+  .obw-star{transition:transform .4s cubic-bezier(.34,1.6,.5,1),opacity .3s}
+  .obw-pop{animation:obwPop .45s cubic-bezier(.34,1.6,.5,1)}
+  @keyframes obwPop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+  .obw-shake{animation:obwShake .4s ease}
+  @keyframes obwShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
   @media (prefers-reduced-motion:reduce){.obx-actor,.obx-fade,.obx-scene *{transition:none!important;animation:none!important}}`;
   document.head.appendChild(s);
 }
@@ -130,6 +138,10 @@ function obOneLookHTML(data, eli) {
       ${anchors.map(a => `<div class="obx-anchor"><span class="text-2xl shrink-0" aria-hidden="true">${a[0]}</span><span class="text-sm leading-snug"><strong class="block text-[15px]">${a[1]}</strong><span class="text-blue-100">${a[2]}</span></span></div>`).join('')}
     </div>
     <p class="font-display text-xl sm:text-2xl leading-snug mt-4 pt-3 border-t border-white/25">★ ${line}</p>
+    ${typeof OB_WORLDS !== 'undefined' && OB_WORLDS[data.week] ? `<div class="mt-4 rounded-2xl bg-black/25 border border-white/20 p-3.5">
+      <div class="text-[11px] uppercase tracking-widest font-bold text-amber-300 mb-2">✍️ Exam answer skeleton — write in this order</div>
+      <ol class="space-y-1.5 text-sm leading-snug">${OB_WORLDS[data.week].skeleton.map((sk,i)=>`<li class="flex gap-2"><span class="shrink-0 w-5 h-5 rounded-full bg-amber-400 text-[#13223b] text-xs font-black flex items-center justify-center">${i+1}</span><span>${sk}</span></li>`).join('')}</ol>
+    </div>` : ''}
   </section>`;
 }
 
@@ -165,14 +177,14 @@ function renderObSubjectPage(subj) {
               <span class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200">48 Contact Hours</span>
               <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800">30% Presentation · 70% Final Exam</span>
             </div>
-            ${nextWeek ? `<button id="ob-continue" class="ob-btn mt-2 px-5 rounded-xl bg-[#123c8c] hover:bg-[#0e3070] text-white text-sm font-semibold">${prog.count ? 'Continue' : 'Start the journey'} · Week ${nextWeek.week} →</button>` : '<p class="pt-2 text-sm font-semibold text-emerald-700">All 16 weeks mastered. Well done!</p>'}
+            ${nextWeek ? `<button id="ob-continue" class="ob-btn mt-2 px-5 rounded-xl bg-[#123c8c] hover:bg-[#0e3070] text-white text-sm font-semibold">${prog.count ? 'Continue' : 'Enter Week 1 world'} · Week ${nextWeek.week} →</button>` : '<p class="pt-2 text-sm font-semibold text-emerald-700">All 16 weeks mastered. Well done!</p>'}
           </div>
         </div>
       </div>
 
       <!-- Journey map: 4 part stops, tap any week dot -->
       <nav aria-label="OB journey map" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm">
-        <div class="text-xs uppercase tracking-widest font-semibold text-[#123c8c] mb-4">Your journey</div>
+        <div class="text-xs uppercase tracking-widest font-semibold text-[#123c8c] mb-4">🗺️ 16 worlds to explore — play each week, earn ⭐⭐⭐</div>
         <div class="space-y-5">
           ${OB_PARTS.map(part => {
             const weeks = OB_WEEKS.filter(w => w.part === part.id);
@@ -221,7 +233,7 @@ function renderObSubjectPage(subj) {
                         <span class="text-xs font-medium ${done ? 'text-emerald-700' : 'text-slate-400'}">${done ? '✓ Mastered' : 'Open →'}</span>
                       </div>
                       <div class="font-display text-xl font-bold text-[#13223b] leading-snug">${e ? `${e.emoji} ` : ''}${w.title}</div>
-                      <div class="text-xs text-slate-500 mt-1 line-clamp-2">${e ? e.tag : w.topics.slice(0, 2).join(' · ')}</div>
+                      <div class="text-xs text-slate-500 mt-1 line-clamp-2">${(typeof OB_WORLDS!=='undefined'&&OB_WORLDS[w.week])?('🎮 '+OB_WORLDS[w.week].world+' · '+OB_WORLDS[w.week].intro):(e?e.tag:w.topics.slice(0,2).join(' · '))}</div>
                       <div class="text-xs text-slate-400 mt-2">${w.ref}</div>
                     </button>
                   `;
@@ -309,10 +321,10 @@ function renderObWeek(data) {
       <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-md shadow-blue-950/[0.04] space-y-4">
         <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <div class="text-xs uppercase tracking-widest font-semibold text-[#123c8c]">Touch it first</div>
-            <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#13223b]" id="ob-lab-title">${OB_LAB_TITLES[data.visualType] || 'Visual lab'}</h2>
+            <div class="text-xs uppercase tracking-widest font-semibold text-[#123c8c]">🎮 Explore the world · play to learn</div>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#13223b]" id="ob-lab-title">${(typeof OB_WORLDS !== 'undefined' && OB_WORLDS[data.week]) ? OB_WORLDS[data.week].world : 'Explore'}</h2>
           </div>
-          <span class="text-xs px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#123c8c] font-medium shrink-0">Interactive</span>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#123c8c] font-medium shrink-0">3 missions ⭐</span>
         </div>
         <div id="ob-visual-mount" class="ob-lab space-y-4"></div>
       </div>
@@ -348,10 +360,10 @@ function renderObWeek(data) {
         <div class="text-xs uppercase tracking-widest font-semibold text-[#123c8c]">Key words</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           ${data.terms.map(item => `
-            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1">
-              <div class="text-sm font-bold text-[#13223b]">${item.term}</div>
-              <p class="text-sm text-slate-600 leading-relaxed">${item.def}</p>
-            </div>
+            <details class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
+              <summary class="text-sm font-bold text-[#13223b] cursor-pointer min-h-[32px]">🔑 ${item.term} <span class="text-[#123c8c] font-semibold">· tap</span></summary>
+              <p class="text-sm text-slate-600 leading-relaxed pt-1.5">${item.def}</p>
+            </details>
           `).join('')}
         </div>
       </section>
@@ -469,865 +481,997 @@ function renderObWeek(data) {
     }
   });
 }
+
+// ---- 16 explorable OB worlds (v23 rework) ----
+const WORLDS_A = {
+  1: {
+    world: 'The Invisible Iceberg',
+    place: 'A ship-office sailing over what people hide below the surface',
+    hero: '🧭',
+    cast: ['🧑‍✈️ Captain Noor', '🧑‍💼 Manager Ravi', '🧕 Teammate Sara'],
+    sky: 'linear-gradient(180deg,#7dd3fc 0%,#e0f2fe 55%,#0ea5e9 100%)',
+    ground: '🌊 🧊 🌊 🧊 🌊 🧊 🌊',
+    intro: 'Dive below the office surface. Find what really moves people.',
+    missions: [
+      {
+        type: 'collect',
+        title: 'Dive Below',
+        prompt: 'Collect only what hides under the iceberg.',
+        options: [
+          { e: '💭', t: 'Attitudes', ok: true, fb: 'Caught! Attitudes hide below, yet steer behaviour above.' },
+          { e: '🤝', t: 'Trust', ok: true, fb: 'Caught! Trust is invisible, but the whole ship feels it.' },
+          { e: '👥', t: 'Group norms', ok: true, fb: 'Caught! Unwritten norms quietly rule the crew.' },
+          { e: '🪑', t: 'Office chairs', ok: false, fb: 'Splash! Chairs sit above the surface. Look deeper.' },
+          { e: '🖥️', t: 'Computers', ok: false, fb: 'Splash! Visible tools are not the hidden iceberg.' }
+        ],
+        teach: 'OB iceberg: visible behaviour above; attitudes, trust and norms below.'
+      },
+      {
+        type: 'choice',
+        title: 'Two Captains',
+        prompt: 'Ravi wants results, not just promotion. Where does he spend most time?',
+        options: [
+          { e: '🗣️', t: 'Communication', ok: true, fb: 'Right! Luthans: effective managers spend 44% on communication. Successful managers spend 48% networking.' },
+          { e: '🥂', t: 'Networking only', ok: false, fb: 'That wins promotion, not results. Successful managers network 48%; effective managers communicate 44%.' },
+          { e: '🔮', t: 'Gut feeling', ok: false, fb: 'Ship drifts. OB uses systematic study and evidence, not gut feeling.' }
+        ],
+        teach: 'Effective = 44% communication. Successful = 48% networking. Evidence beats gut feeling.'
+      },
+      {
+        type: 'order',
+        title: 'Steer the Ship',
+        prompt: 'Put POLC in sailing order. Then name Mintzberg roles: interpersonal, informational, decisional.',
+        options: [
+          { e: '🗺️', t: 'Plan', ok: true, fb: 'First, chart the course: goals and how to reach them.' },
+          { e: '🧩', t: 'Organise', ok: true, fb: 'Next, arrange people and work to fit the plan.' },
+          { e: '📣', t: 'Lead', ok: true, fb: 'Then motivate and guide people. Interpersonal skills live here.' },
+          { e: '🎛️', t: 'Control', ok: true, fb: 'Finally check progress and correct course.' }
+        ],
+        teach: 'POLC: Plan, Organise, Lead, Control. Mintzberg: interpersonal, informational, decisional roles.'
+      }
+    ],
+    skeleton: [
+      'Define: OB studies how individuals, groups and structure affect behaviour in organisations.',
+      'Model: Iceberg, POLC and Mintzberg interpersonal, informational and decisional roles.',
+      'Explain: Effective managers communicate 44%; successful managers network 48%; use systematic evidence, not gut feeling.',
+      'Example/Conclude: A manager who listens and builds trust uses interpersonal skills to lift performance.'
+    ]
+  },
+  2: {
+    world: 'The Four-Lens Lab',
+    place: 'A detective lab where every case needs a different lens',
+    hero: '🔍',
+    cast: ['🕵️ Detective Asha', '🧑‍🔬 Lab Lead Ben', '🧕 Analyst Mira'],
+    sky: 'linear-gradient(180deg,#312e81 0%,#7c3aed 60%,#f59e0b 100%)',
+    ground: '🔬 🧪 🔭 🧬 🔬 🧪 🔭',
+    intro: 'Swap lenses. Solve the case at the right level.',
+    missions: [
+      {
+        type: 'match',
+        title: 'Pick the Lens',
+        prompt: 'A whole culture shapes how a team greets elders. Which science fits?',
+        options: [
+          { e: '🏺', t: 'Anthropology', ok: true, fb: 'Lens fits! Anthropology studies cultures. The four: Psychology, Social Psychology, Sociology, Anthropology.' },
+          { e: '🧠', t: 'Psychology', ok: false, fb: 'Too zoomed in. Psychology focuses on the individual mind.' },
+          { e: '🏙️', t: 'Sociology', ok: false, fb: 'Close. Sociology studies groups and society, not culture itself.' },
+          { e: '👀', t: 'Social Psychology', ok: false, fb: 'Not quite. It studies how people influence each other.' }
+        ],
+        teach: 'Four sciences: Psychology, Social Psychology, Sociology, Anthropology.'
+      },
+      {
+        type: 'order',
+        title: 'Build the Machine',
+        prompt: 'Feed the I-P-O machine in order: nouns in, verbs through, results out.',
+        options: [
+          { e: '🧺', t: 'Inputs: people, structure, culture', ok: true, fb: 'Inputs are nouns: what you start with.' },
+          { e: '⚙️', t: 'Processes: leading, communicating, deciding', ok: true, fb: 'Processes are verbs: what people do.' },
+          { e: '🏆', t: 'Outcomes: performance, satisfaction', ok: true, fb: 'Outcomes are results: what comes out.' }
+        ],
+        teach: 'I-P-O: Inputs (nouns) to Processes (verbs) to Outcomes (results).'
+      },
+      {
+        type: 'clues',
+        title: 'It Depends!',
+        prompt: 'Tap every clue showing there is no single best way. Verdict: contingency.',
+        options: [
+          { e: '🌦️', t: 'Same rule fails in a new situation', ok: true, fb: 'Clue! Context changed, so the answer changed.' },
+          { e: '👤', t: 'Works for one person, not another', ok: true, fb: 'Clue! Individual level differs from group and organisation levels.' },
+          { e: '🏢', t: 'Small team and big firm need different fixes', ok: true, fb: 'Clue! Level matters: individual, group, organisation.' },
+          { e: '📏', t: 'One rule fits every workplace', ok: false, fb: 'False clue. Contingency says: it depends.' }
+        ],
+        teach: 'Contingency: it depends. Analyse at individual, group and organisation levels.'
+      }
+    ],
+    skeleton: [
+      'Define: OB draws on Psychology, Social Psychology, Sociology and Anthropology.',
+      'Model: I-P-O: inputs (nouns), processes (verbs), outcomes (results), across individual, group and organisation levels.',
+      'Explain: Contingency means it depends; no universal best practice fits every situation.',
+      'Example/Conclude: Strict control may help one team and harm another, so match the fix to the context.'
+    ]
+  },
+  3: {
+    world: 'Personality Island',
+    place: 'An island where travellers carry trait backpacks and value compasses',
+    hero: '🏝️',
+    cast: ['🧭 Guide Tara', '🎒 Traveller Omar', '🕵️ Ranger Leena'],
+    sky: 'linear-gradient(180deg,#fde68a 0%,#fca5a5 55%,#38bdf8 100%)',
+    ground: '🌴 🐚 🌊 🌴 🐚 🌊 🌴',
+    intro: 'Read the backpack. Follow the compass. Spot the shadows.',
+    missions: [
+      {
+        type: 'match',
+        title: 'The Best Backpack',
+        prompt: 'Omar is organised, dependable and finishes every trek. Which OCEAN trait predicts job performance best?',
+        options: [
+          { e: '✅', t: 'Conscientiousness', ok: true, fb: 'Yes! In OCEAN, conscientiousness is the number one predictor of job performance.' },
+          { e: '🎉', t: 'Extraversion', ok: false, fb: 'Fun, but not the top predictor. Dependable beats sociable here.' },
+          { e: '🎨', t: 'Openness', ok: false, fb: 'Creative, yes. Still not the strongest performance predictor.' },
+          { e: '😰', t: 'Neuroticism', ok: false, fb: 'No. Emotional instability does not predict strong performance.' }
+        ],
+        teach: 'OCEAN Big Five: conscientiousness is the strongest job performance predictor.'
+      },
+      {
+        type: 'clues',
+        title: 'Shadow Spotting',
+        prompt: 'Tap every Dark Triad shadow hiding on the island.',
+        options: [
+          { e: '♟️', t: 'Machiavellianism: manipulates others', ok: true, fb: 'Shadow found! Manipulation for personal gain.' },
+          { e: '🪞', t: 'Narcissism: craves admiration', ok: true, fb: 'Shadow found! Grand self-importance, hungry for praise.' },
+          { e: '🧊', t: 'Psychopathy: cold, no remorse', ok: true, fb: 'Shadow found! Callous and impulsive, little empathy.' },
+          { e: '🤲', t: 'Agreeableness: kind and cooperative', ok: false, fb: 'No shadow. That is a bright OCEAN trait.' }
+        ],
+        teach: 'Dark Triad: Machiavellianism, Narcissism, Psychopathy.'
+      },
+      {
+        type: 'choice',
+        title: 'Destination or Road?',
+        prompt: 'Tara values freedom as her life goal, and honesty as how she travels. Pick the true map.',
+        options: [
+          { e: '🎯', t: 'Freedom terminal, honesty instrumental', ok: true, fb: 'Map read! Terminal values are the destination; instrumental values are the road.' },
+          { e: '🛣️', t: 'Freedom instrumental, honesty terminal', ok: false, fb: 'Road and destination swapped. Goals are terminal; behaviours are instrumental.' },
+          { e: '🏷️', t: 'Just label her MBTI type', ok: false, fb: 'Weak map. Big Five traits predict behaviour better than MBTI types.' }
+        ],
+        teach: 'Terminal = destination goals. Instrumental = road behaviours. Big Five beats MBTI for prediction.'
+      }
+    ],
+    skeleton: [
+      'Define: Personality is enduring traits; values are enduring beliefs about right goals and conduct.',
+      'Model: OCEAN Big Five, Dark Triad, and terminal versus instrumental values.',
+      'Explain: Conscientiousness best predicts job performance; MBTI types predict less well than Big Five traits.',
+      'Example/Conclude: Hire the dependable traveller, watch Dark Triad shadows, and align values with the destination.'
+    ]
+  },
+  4: {
+    world: 'The Perception Courtroom',
+    place: 'A courtroom where eyes, not facts, seem to give evidence',
+    hero: '⚖️',
+    cast: ['🕵️ Detective Zoya', '🧑‍⚖️ Judge Imran', '🧑‍💼 Clerk Dev'],
+    sky: 'linear-gradient(180deg,#1e293b 0%,#475569 60%,#fbbf24 100%)',
+    ground: '🏛️ 📜 ⚖️ 📜 🏛️ 📜 ⚖️',
+    intro: 'Cross-examine your eyes. Judge the cause, not the person.',
+    missions: [
+      {
+        type: 'clues',
+        title: 'Person or Situation?',
+        prompt: 'Dev missed a deadline once, like everyone, only on a broken system. Tap clues pointing to situation.',
+        options: [
+          { e: '🎯', t: 'Distinctiveness: only this task failed', ok: true, fb: 'Clue! High distinctiveness points to the situation.' },
+          { e: '👥', t: 'Consensus: everyone failed too', ok: true, fb: 'Clue! High consensus points to the situation.' },
+          { e: '🔁', t: 'Consistency: he rarely fails', ok: true, fb: 'Clue! Low consistency points to the situation. Remember D-C-C.' },
+          { e: '😠', t: 'He must be lazy', ok: false, fb: 'Trap! Blaming the person ignores the situation: fundamental attribution error.' }
+        ],
+        teach: 'D-C-C: distinctiveness, consensus, consistency decide person versus situation.'
+      },
+      {
+        type: 'choice',
+        title: 'Halo or Horns?',
+        prompt: 'Zoya is a brilliant speaker, so the judge assumes she is also honest and organised. What happened?',
+        options: [
+          { e: '😇', t: 'Halo effect', ok: true, fb: 'Yes! One good trait colours everything. People act on perceived reality, not reality itself.' },
+          { e: '😈', t: 'Horns effect', ok: false, fb: 'Reverse. Horns is one bad trait colouring everything.' },
+          { e: '🔬', t: 'Perfect evidence', ok: false, fb: 'No evidence checked. Perception filled the gaps.' }
+        ],
+        teach: 'We act on perceived reality. Halo: one good trait lifts all. Horns: one bad trait sinks all.'
+      },
+      {
+        type: 'collect',
+        title: 'Good Enough Gavel',
+        prompt: 'Collect bounded rationality moves: deciding with limits, satisficing.',
+        options: [
+          { e: '⏰', t: 'Limited time, so shortlist fast', ok: true, fb: 'Collected! Bounded rationality accepts limits.' },
+          { e: '👍', t: 'Pick first option that is good enough', ok: true, fb: 'Collected! That is satisficing.' },
+          { e: '🧠', t: 'Use simple rules of thumb', ok: true, fb: 'Collected! The mind simplifies to decide.' },
+          { e: '♾️', t: 'Check every option forever', ok: false, fb: 'Rejected. That ignores time and information limits.' },
+          { e: '🎯', t: 'Find the perfect option always', ok: false, fb: 'Rejected. Satisficing means good enough, not perfect.' }
+        ],
+        teach: 'Bounded rationality: limited mind and time, so satisfice with a good enough option.'
+      }
+    ],
+    skeleton: [
+      'Define: Perception is interpreting the environment; people act on perceived reality.',
+      'Model: Attribution uses distinctiveness, consensus and consistency; decisions use bounded rationality.',
+      'Explain: Halo, horns and fundamental attribution error distort judgement; satisficing picks good enough.',
+      'Example/Conclude: Before blaming Dev, check D-C-C and the broken system first.'
+    ]
+  },
+  5: {
+    world: 'Emotion Weather Station',
+    place: 'A kitchen-studio where feelings flash, moods linger, and pressure cooks',
+    hero: '🌦️',
+    cast: ['🧑‍🍳 Chef Sana', '🎭 Actor Kabir', '🧕 Host Maryam'],
+    sky: 'linear-gradient(180deg,#fda4af 0%,#fde68a 50%,#93c5fd 100%)',
+    ground: '🍳 🌡️ 🎭 🌡️ 🍳 🌡️ 🎭',
+    intro: 'Read the weather inside. Keep the pressure just right.',
+    missions: [
+      {
+        type: 'collect',
+        title: 'Flash or Weather?',
+        prompt: 'Collect the ABC parts of attitude. Emotions flash; moods are weather.',
+        options: [
+          { e: '❤️', t: 'Affect: I feel proud of this job', ok: true, fb: 'Collected! Affect is the feeling part of ABC.' },
+          { e: '🚶', t: 'Behaviour: I stay late to help', ok: true, fb: 'Collected! Behaviour is the action part of ABC.' },
+          { e: '💡', t: 'Cognition: I believe work is fair', ok: true, fb: 'Collected! Cognition is the belief part of ABC.' },
+          { e: '⚡', t: 'Emotion flash: sudden anger', ok: false, fb: 'Not ABC. Emotion is a brief flash at a target.' },
+          { e: '☁️', t: 'Mood weather: grey all day', ok: false, fb: 'Not ABC. Mood is longer, vaguer weather.' }
+        ],
+        teach: 'Attitude ABC: affect, behaviour, cognition. Emotion = flash. Mood = weather.'
+      },
+      {
+        type: 'order',
+        title: 'Pressure Cooker',
+        prompt: 'Turn the stress dial in order, low to overload.',
+        options: [
+          { e: '😴', t: 'Too little: bored, sleepy', ok: true, fb: 'Low pressure. Performance idles.' },
+          { e: '🔥', t: 'Middle: eustress, sharp and alive', ok: true, fb: 'Sweet spot! Moderate stress boosts performance.' },
+          { e: '💥', t: 'Overload: distress, performance crashes', ok: true, fb: 'Too much pressure. The cooker bursts.' }
+        ],
+        teach: 'Stress curve: too little bores, middle eustress performs, overload distress crashes.'
+      },
+      {
+        type: 'choice',
+        title: 'Mask or Real Smile?',
+        prompt: 'Kabir is annoyed but must welcome guests. Best move for health and service?',
+        options: [
+          { e: '🎭', t: 'Surface acting: fake the smile', ok: false, fb: 'Mask on, strain inside. Surface acting fakes display only.' },
+          { e: '🌱', t: 'Deep acting: reframe and truly feel calm', ok: true, fb: 'Yes! Deep acting changes inner feeling. That is emotional intelligence at work.' },
+          { e: '🚪', t: 'Exit: quit on the spot', ok: false, fb: 'EVLN exit is one response to dissatisfaction, beside voice, loyalty and neglect. Not the acting answer.' }
+        ],
+        teach: 'Surface acting fakes it; deep acting feels it. EI manages emotions. EVLN: exit, voice, loyalty, neglect.'
+      }
+    ],
+    skeleton: [
+      'Define: Emotions are brief flashes; moods are longer weather; attitudes have affect, behaviour and cognition.',
+      'Model: ABC, surface versus deep acting, emotional intelligence, stress curve and EVLN.',
+      'Explain: Middle eustress lifts performance; overload distress harms it; dissatisfaction leads to exit, voice, loyalty or neglect.',
+      'Example/Conclude: A host who deep acts stays genuine, while voice can fix problems before exit.'
+    ]
+  },
+  6: {
+    world: 'Motivation Mountain Kitchen',
+    place: 'A mountain kitchen where hungry climbers chase different fires',
+    hero: '⛰️',
+    cast: ['🧗 Climber Aisha', '🧑‍🍳 Chef Bruno', '🏅 Coach Farah'],
+    sky: 'linear-gradient(180deg,#0f766e 0%,#5eead4 55%,#fef3c7 100%)',
+    ground: '⛰️ 🍲 🔥 🍲 ⛰️ 🍲 🔥',
+    intro: 'Climb the needs. Light the right fire for each climber.',
+    missions: [
+      {
+        type: 'order',
+        title: 'Climb Maslow',
+        prompt: 'Climb the five steps in order, base to peak.',
+        options: [
+          { e: '🍞', t: 'Physiological: food, rest', ok: true, fb: 'Base camp. Body needs come first.' },
+          { e: '🛡️', t: 'Safety: secure job, shelter', ok: true, fb: 'Next, safety from harm and uncertainty.' },
+          { e: '👨‍👩‍👧', t: 'Social: belonging, friendship', ok: true, fb: 'Then love and belonging with the team.' },
+          { e: '🏅', t: 'Esteem: respect, recognition', ok: true, fb: 'Higher, esteem and achievement.' },
+          { e: '🌟', t: 'Self-actualisation: become your best', ok: true, fb: 'Peak! Fulfilling your full potential.' }
+        ],
+        teach: 'Maslow: physiological, safety, social, esteem, self-actualisation.'
+      },
+      {
+        type: 'collect',
+        title: 'Two Fires',
+        prompt: 'Collect Herzberg motivators that create satisfaction. Hygiene only stops dissatisfaction.',
+        options: [
+          { e: '🏆', t: 'Achievement', ok: true, fb: 'Motivator! Achievement creates satisfaction.' },
+          { e: '📈', t: 'Growth and advancement', ok: true, fb: 'Motivator! Growth lights the fire.' },
+          { e: '🎖️', t: 'Recognition', ok: true, fb: 'Motivator! Recognition fuels effort.' },
+          { e: '💰', t: 'Pay and conditions', ok: false, fb: 'Hygiene. Fair pay stops dissatisfaction, but alone creates no satisfaction.' },
+          { e: '🏢', t: 'Company policy', ok: false, fb: 'Hygiene. Bad policy dissatisfies; good policy merely prevents it.' }
+        ],
+        teach: 'Herzberg: hygiene stops dissatisfaction; motivators create satisfaction.'
+      },
+      {
+        type: 'match',
+        title: 'Name the Hunger',
+        prompt: 'Farah craves challenging goals and feedback on her score. Which McClelland need?',
+        options: [
+          { e: '🎯', t: 'nAch: need for achievement', ok: true, fb: 'Matched! nAch loves challenge and feedback.' },
+          { e: '👑', t: 'nPow: need for power', ok: false, fb: 'That craves influence over others.' },
+          { e: '🤗', t: 'nAff: need for affiliation', ok: false, fb: 'That craves friendly relationships.' }
+        ],
+        teach: 'McClelland: nAch achievement, nPow power, nAff affiliation. Motivation needs intensity, direction, persistence.'
+      }
+    ],
+    skeleton: [
+      'Define: Motivation is intensity, direction and persistence of effort toward a goal.',
+      'Model: Maslow five needs, Herzberg two factors and McClelland nAch, nPow, nAff.',
+      'Explain: Hygiene prevents dissatisfaction; motivators, esteem and achievement create drive.',
+      'Example/Conclude: Feed, secure and recognise climbers, then give nAch staff a challenging peak.'
+    ]
+  },
+  7: {
+    world: 'The Motivation Game Engine',
+    place: 'A video-game engine where one zero breaks the whole combo',
+    hero: '🎮',
+    cast: ['🕹️ Player Nina', '🧑‍💻 Designer Leo', '🏆 Referee Hana'],
+    sky: 'linear-gradient(180deg,#111827 0%,#6d28d9 60%,#22d3ee 100%)',
+    ground: '🎮 ⭐ 🕹️ ⭐ 🎮 ⭐ 🕹️',
+    intro: 'Charge every multiplier. Design a level worth replaying.',
+    missions: [
+      {
+        type: 'choice',
+        title: 'Zero Breaks the Combo',
+        prompt: 'Nina loves the prize and trusts the reward, but believes effort will never work. Motivation?',
+        options: [
+          { e: '0️⃣', t: 'Zero: expectancy is zero', ok: true, fb: 'Combo broken! Vroom: Expectancy times Instrumentality times Valence. Any zero makes motivation zero.' },
+          { e: '🔥', t: 'High: prize is loved', ok: false, fb: 'Valence alone cannot save a zero multiplier.' },
+          { e: '➕', t: 'Add them up instead', ok: false, fb: 'No adding. Vroom multiplies E, I and V.' }
+        ],
+        teach: 'Vroom: Motivation = E x I x V. Any zero equals zero motivation.'
+      },
+      {
+        type: 'match',
+        title: 'Fair Play Call',
+        prompt: 'Hana explains the decision respectfully and listens. Which justice is this?',
+        options: [
+          { e: '💬', t: 'Interactional justice', ok: true, fb: 'Correct call! Respectful treatment and explanation.' },
+          { e: '🎁', t: 'Distributive justice', ok: false, fb: 'That is fairness of outcomes received.' },
+          { e: '📋', t: 'Procedural justice', ok: false, fb: 'That is fairness of the process used.' }
+        ],
+        teach: 'Three justices: distributive outcomes, procedural process, interactional treatment.'
+      },
+      {
+        type: 'collect',
+        title: 'Design the Level',
+        prompt: 'Collect ingredients that raise MPS and goal power.',
+        options: [
+          { e: '🎨', t: 'Skill variety, identity, significance', ok: true, fb: 'Collected! Their average starts the MPS formula.' },
+          { e: '🕊️', t: 'Autonomy plus feedback', ok: true, fb: 'Collected! MPS multiplies by autonomy and feedback. A zero kills it.' },
+          { e: '🎯', t: 'Specific challenging goal with feedback', ok: true, fb: 'Collected! Specific challenging goals plus feedback lift performance and self-efficacy.' },
+          { e: '😶', t: 'Vague goal: do your best', ok: false, fb: 'Weak level. Vague goals guide poorly.' },
+          { e: '🔒', t: 'No freedom, no feedback', ok: false, fb: 'Engine stalls. Autonomy or feedback at zero crushes MPS.' }
+        ],
+        teach: 'MPS = average(variety, identity, significance) x autonomy x feedback. Goals: specific, challenging, feedback.'
+      }
+    ],
+    skeleton: [
+      'Define: Motivation depends on expectancy, fairness, job design, goals and self-efficacy.',
+      'Model: Vroom E x I x V, MPS formula and distributive, procedural, interactional justice.',
+      'Explain: Any zero in E x I x V or MPS multipliers collapses motivation; specific challenging goals with feedback raise it.',
+      'Example/Conclude: Give Nina belief, fair process and feedback, and her self-efficacy powers the next level.'
+    ]
+  },
+  8: {
+    world: 'Cricket Team Dressing Room',
+    place: 'A cricket dressing room turning strangers into a match-winning team',
+    hero: '🏏',
+    cast: ['🏏 Captain Arjun', '🧤 Keeper Priya', '🎳 Bowler Sam'],
+    sky: 'linear-gradient(180deg,#065f46 0%,#34d399 55%,#fef9c3 100%)',
+    ground: '🏏 🌱 🏆 🌱 🏏 🌱 🏆',
+    intro: 'Build synergy. Beat loafing and groupthink before the final.',
+    missions: [
+      {
+        type: 'choice',
+        title: 'Sum or Synergy?',
+        prompt: 'Arjun wants more than adding individual scores. What must the side become?',
+        options: [
+          { e: '✨', t: 'A team with synergy', ok: true, fb: 'Yes! A group sums parts; a team creates synergy, more than the sum.' },
+          { e: '➕', t: 'A group sharing a room', ok: false, fb: 'Just a sum. No shared performance lift yet.' },
+          { e: '🛋️', t: 'Stars hiding in the team', ok: false, fb: 'That invites social loafing: less effort when individual work hides.' }
+        ],
+        teach: 'Group = sum of parts. Team = synergy beyond the sum. Watch social loafing.'
+      },
+      {
+        type: 'order',
+        title: 'Season Journey',
+        prompt: 'Order Tuckman stages. Halfway alarm rings at 50% time: punctuated equilibrium.',
+        options: [
+          { e: '👋', t: 'Forming: polite, uncertain', ok: true, fb: 'First meeting. Roles and norms are unclear.' },
+          { e: '⛈️', t: 'Storming: conflict over roles', ok: true, fb: 'Storm hits. Status and leadership get contested.' },
+          { e: '🤝', t: 'Norming: shared norms settle', ok: true, fb: 'Norms form. Cohesion grows.' },
+          { e: '🏆', t: 'Performing: team delivers', ok: true, fb: 'Full flow. Structure supports performance.' },
+          { e: '👋', t: 'Adjourning: wrap up, say goodbye', ok: true, fb: 'Season ends. Reflect and disband.' }
+        ],
+        teach: 'Tuckman: forming, storming, norming, performing, adjourning. Punctuated equilibrium: halfway alarm at 50% time.'
+      },
+      {
+        type: 'clues',
+        title: 'Dressing Room Danger',
+        prompt: 'Tap every groupthink clue before the final selection.',
+        options: [
+          { e: '🙊', t: 'Nobody dares disagree with captain', ok: true, fb: 'Clue! Pressure for unanimity silences doubt.' },
+          { e: '🪞', t: 'We are always right, no need to check', ok: true, fb: 'Clue! Illusion of invulnerability.' },
+          { e: '🚫', t: 'Outside advice is mocked away', ok: true, fb: 'Clue! Dismissing outsiders protects a bad plan.' },
+          { e: '🗣️', t: 'Priya challenges the plan openly', ok: false, fb: 'Healthy sign. Open dissent fights groupthink; clear roles, norms and status help too.' }
+        ],
+        teach: 'Groupthink: harmony pressure kills critical thinking. Roles, norms and status shape behaviour.'
+      }
+    ],
+    skeleton: [
+      'Define: A group interacts and shares identity; a team adds synergy and mutual accountability.',
+      'Model: Tuckman forming, storming, norming, performing, adjourning; punctuated equilibrium at 50% time.',
+      'Explain: Roles, norms and status guide behaviour; social loafing and groupthink weaken teams.',
+      'Example/Conclude: A captain who invites dissent and names roles turns a squad into a synergistic team.'
+    ]
+  }
+};
+
+const WORLDS_B = {
+  9: {
+    world: 'Signal Island Relay',
+    place: 'A lighthouse island where every message must cross stormy water',
+    hero: '📡',
+    cast: ['🧑‍✈️ Captain Sender', '📻 Radio Ravi', '🧕 Receiver Ruma'],
+    sky: 'linear-gradient(180deg,#0b3b5e 0%,#1a7f8e 55%,#f7c873 100%)',
+    ground: '🌊🏝️🗼🌊⛵🌊🏝️🌊',
+    intro: 'Get the captain’s message across the island — clear, complete, confirmed.',
+    missions: [
+      {
+        type: 'order',
+        title: 'Light the Relay',
+        prompt: 'Tap the signal path in the order a message truly travels.',
+        options: [
+          { e: '🧑‍✈️', t: 'Sender has the idea', ok: true, fb: 'It starts with the sender, who holds the meaning to share.' },
+          { e: '🔐', t: 'Encode into words/signs', ok: true, fb: 'Encoding turns the idea into words, symbols or gestures.' },
+          { e: '📻', t: 'Channel carries it', ok: true, fb: 'The channel is the medium — speech, writing, phone or video.' },
+          { e: '🔓', t: 'Decode the meaning', ok: true, fb: 'The receiver decodes, interpreting what the symbols mean.' },
+          { e: '🧕', t: 'Receiver understands', ok: true, fb: 'The receiver is the person the meaning must reach.' },
+          { e: '↩️', t: 'Feedback returns', ok: true, fb: 'Feedback confirms understanding and closes the loop.' }
+        ],
+        teach: 'Loop: sender → encode → channel → decode → receiver → feedback.'
+      },
+      {
+        type: 'collect',
+        title: 'Clear the Static',
+        prompt: 'Collect the noise gremlins wrecking the island signal.',
+        options: [
+          { e: '🧹', t: 'Filtering — hiding bad news', ok: true, fb: 'Filtering distorts the message as it passes upward.' },
+          { e: '📬', t: 'Overload — too many messages', ok: true, fb: 'Overload buries the important signal under volume.' },
+          { e: '😡', t: 'Emotion — anger twists hearing', ok: true, fb: 'Strong emotion colours how a message is received.' },
+          { e: '✅', t: 'Feedback — checking meaning', ok: false, fb: 'Feedback is not noise; it repairs the loop.' },
+          { e: '🎯', t: 'Clear, simple words', ok: false, fb: 'Clarity fights noise — jargon is the gremlin here.' }
+        ],
+        teach: 'Noise: filtering, overload, emotion and jargon distort meaning.'
+      },
+      {
+        type: 'choice',
+        title: 'The Hard News Crossing',
+        prompt: 'Ruma is upset about a rota change. Which crossing carries feelings best?',
+        options: [
+          { e: '📄', t: 'Pin a printed report', ok: false, fb: 'Reports are the leanest medium — no tone, no instant reply.' },
+          { e: '📧', t: 'Send a long email', ok: false, fb: 'Email sits between lean and rich; feelings still get misread.' },
+          { e: '🤝', t: 'Meet face-to-face', ok: true, fb: 'Face-to-face is richest: words, tone, expression and instant feedback.' },
+          { e: '🍇', t: 'Let the grapevine carry it', ok: false, fb: 'The grapevine is fast and informal, but rumours bend the truth.' }
+        ],
+        teach: 'Richness: reports leanest; email, phone, video between; face-to-face richest. Grapevine = fast, informal.'
+      }
+    ],
+    skeleton: [
+      'Define: Communication is transferring meaning so it is understood, not merely sent.',
+      'Model: Sender encodes → channel → receiver decodes → feedback; noise (filtering, overload, emotion, jargon) distorts each step.',
+      'Explain: Richness rises from reports (leanest) through email, phone and video to face-to-face (richest); flow runs downward, upward and lateral, while the grapevine spreads fast and informally.',
+      'Example/Conclude: Sensitive news suits face-to-face with feedback; routine facts suit lean reports — match medium to message.'
+    ]
+  },
+  10: {
+    world: 'Captain’s Crew Voyage',
+    place: 'A sailing ship where the crew changes with every island',
+    hero: '⛵',
+    cast: ['🧭 Captain Asha', '🌱 New Sailor', '⭐ Expert Mate'],
+    sky: 'linear-gradient(180deg,#1d2a6b 0%,#3a7bd5 55%,#ffd9a0 100%)',
+    ground: '🌊⛵🌊🏝️🌊🧭🌊⛵',
+    intro: 'Sail the crew home — lead each sailor the way they need.',
+    missions: [
+      {
+        type: 'match',
+        title: 'Match the Sailor',
+        prompt: 'A brand-new sailor, keen but unable to tie knots. SLII says…',
+        options: [
+          { e: '🧭', t: 'D1 Directing — show each step', ok: true, fb: 'Low competence needs directing: clear tasks, close guidance.' },
+          { e: '🗣️', t: 'D2 Coaching — explain and persuade', ok: false, fb: 'Coaching fits some skill but shaky commitment — not a total beginner.' },
+          { e: '🤲', t: 'D3 Supporting — listen, share decisions', ok: false, fb: 'Supporting fits capable but insecure followers.' },
+          { e: '🕊️', t: 'D4 Delegating — hand it over', ok: false, fb: 'Delegating an untrained sailor invites a shipwreck.' }
+        ],
+        teach: 'SLII: D1 directing, D2 coaching, D3 supporting, D4 delegating — match follower readiness.'
+      },
+      {
+        type: 'choice',
+        title: 'Storm at the Wheel',
+        prompt: 'Deadline storm ahead, crew exhausted. The 9,9 captain…',
+        options: [
+          { e: '⚙️', t: 'Task only — push harder', ok: false, fb: 'High task, low people burns the crew out.' },
+          { e: '🍰', t: 'People only — cancel the work', ok: false, fb: 'High people, low task misses the harbour.' },
+          { e: '🌟', t: 'Both high — plan with crew, protect rest', ok: true, fb: 'Blake & Mouton’s 9,9 team style: high task and high people together.' },
+          { e: '😴', t: 'Neither — drift and hope', ok: false, fb: 'Low task, low people leads nowhere.' }
+        ],
+        teach: 'Leadership balances task focus and people focus; 9,9 team = both high.'
+      },
+      {
+        type: 'clues',
+        title: 'Spot the Transformational Captain',
+        prompt: 'Tap every clue that shows transformational, not transactional, leading.',
+        options: [
+          { e: '🔥', t: 'Inspires a shared vision', ok: true, fb: 'Inspirational motivation lifts crew beyond self-interest.' },
+          { e: '💡', t: 'Invites wild new ideas', ok: true, fb: 'Intellectual stimulation challenges old ways of thinking.' },
+          { e: '🎁', t: 'Pays a bonus per knot tied', ok: false, fb: 'Reward-for-effort exchange is transactional leadership.' },
+          { e: '🌱', t: 'Coaches each sailor personally', ok: true, fb: 'Individualised consideration grows each follower.' }
+        ],
+        teach: 'Transformational four I’s: idealised influence, inspirational motivation, intellectual stimulation, individualised consideration — vs transactional rewards.'
+      }
+    ],
+    skeleton: [
+      'Define: Leadership influences others toward goals, balancing task focus with people focus.',
+      'Model: Blake & Mouton 9,9 team (both high); SLII matches style to readiness — D1 directing, D2 coaching, D3 supporting, D4 delegating.',
+      'Explain: Transformational leaders use the four I’s (idealised influence, inspirational motivation, intellectual stimulation, individualised consideration); transactional leaders exchange rewards. Servant, authentic and ethical leadership put followers, genuineness and right conduct first.',
+      'Example/Conclude: Direct a beginner, delegate to an expert — the best style fits the follower and situation.'
+    ]
+  },
+  11: {
+    world: 'Throne & Torch Court',
+    place: 'A palace where some rule by crown, others by wisdom',
+    hero: '👑',
+    cast: ['👑 Queen Zara', '🧙 Sage Noor', '🛡️ Guard Captain'],
+    sky: 'linear-gradient(180deg,#2b1055 0%,#7597de 60%,#f6d365 100%)',
+    ground: '🏰🕯️👑🕯️🏰⚔️🏰🕯️',
+    intro: 'Win the court’s loyalty — choose power that lasts.',
+    missions: [
+      {
+        type: 'collect',
+        title: 'Brew Dependence',
+        prompt: 'Collect what makes the court depend on Sage Noor.',
+        options: [
+          { e: '⭐', t: 'Important — her advice matters', ok: true, fb: 'Dependence grows when what you control is important.' },
+          { e: '💎', t: 'Scarce — few hold her knowledge', ok: true, fb: 'Scarcity raises dependence on the holder.' },
+          { e: '🔒', t: 'Non-substitutable — no replacement', ok: true, fb: 'No substitute means the court must come to her.' },
+          { e: '🪑', t: 'A tall chair in court', ok: false, fb: 'Furniture creates no dependence.' },
+          { e: '📢', t: 'Shouting the loudest', ok: false, fb: 'Volume is not a valued, scarce resource.' }
+        ],
+        teach: 'Dependence = important + scarce + non-substitutable resources.'
+      },
+      {
+        type: 'choice',
+        title: 'The Stubborn Council',
+        prompt: 'Councillors resist the new tax plan. Strongest move?',
+        options: [
+          { e: '⚔️', t: 'Threaten punishment', ok: false, fb: 'Hard pressure wins compliance at best — and breeds resistance.' },
+          { e: '🗣️', t: 'Persuade with reasons and listening', ok: true, fb: 'Soft persuasion tactics beat hard pressure for real support.' },
+          { e: '🎁', t: 'Promise rewards only', ok: false, fb: 'Rewards buy compliance, not commitment.' },
+          { e: '👑', t: 'Wave the crown silently', ok: false, fb: 'Formal authority alone rarely changes minds.' }
+        ],
+        teach: 'Soft tactics (persuasion) beat hard tactics (pressure) for commitment.'
+      },
+      {
+        type: 'match',
+        title: 'Crown or Torch?',
+        prompt: 'Courtiers follow Sage Noor willingly, even unseen. That power is…',
+        options: [
+          { e: '👑', t: 'Legitimate — formal chair', ok: false, fb: 'Legitimate power comes from the formal position, not the person.' },
+          { e: '🔥', t: 'Expert + referent — personal power', ok: true, fb: 'Expertise and admiration create commitment, not mere compliance.' },
+          { e: '💰', t: 'Reward — control of prizes', ok: false, fb: 'Reward power is formal and buys compliance.' },
+          { e: '⛓️', t: 'Coercive — fear of punishment', ok: false, fb: 'Coercive power forces compliance while fear lasts.' }
+        ],
+        teach: 'Formal (legitimate/reward/coercive) → compliance; personal (expert/referent) → commitment.'
+      }
+    ],
+    skeleton: [
+      'Define: Power is the capacity to influence others’ behaviour; politics is using that influence.',
+      'Model: Formal bases — legitimate, reward, coercive — yield compliance; personal bases — expert, referent — yield commitment.',
+      'Explain: Dependence on important, scarce, non-substitutable resources creates power; soft persuasion beats hard pressure; impression management shapes how others see you.',
+      'Example/Conclude: A respected expert moves people willingly — personal power outlasts the chair.'
+    ]
+  },
+  12: {
+    world: 'Orange Grove Treaty',
+    place: 'Two villages, one grove, and a single prized orange',
+    hero: '🍊',
+    cast: ['🧑‍🌾 Farmer Fathima', '🧑‍🍳 Baker Bilal', '🕊️ Elder Mediator'],
+    sky: 'linear-gradient(180deg,#7b2d8b 0%,#e0653a 55%,#ffd166 100%)',
+    ground: '🌳🍊🌳🏡🌳🍊🌳🏡',
+    intro: 'Settle the orange dispute so both villages feast.',
+    missions: [
+      {
+        type: 'clues',
+        title: 'The Orange Mystery',
+        prompt: 'Both demand the whole orange. Tap clues to their real interests.',
+        options: [
+          { e: '🧃', t: 'Fathima needs juice for her stall', ok: true, fb: 'Her interest is the juice — not the peel.' },
+          { e: '🍰', t: 'Bilal needs peel for his cake', ok: true, fb: 'His interest is the peel — not the juice.' },
+          { e: '📣', t: 'Both shouted loudest', ok: false, fb: 'Volume reveals positions, not interests.' },
+          { e: '🤔', t: 'Asking WHY each wants it', ok: true, fb: 'Asking why uncovers interests behind positions.' }
+        ],
+        teach: 'Negotiate interests (WHY), not positions (WHAT) — the orange story.'
+      },
+      {
+        type: 'collect',
+        title: 'Grow the Pie',
+        prompt: 'Collect moves that make a bigger pie for both villages.',
+        options: [
+          { e: '❓', t: 'Ask why — find interests', ok: true, fb: 'Interests reveal trades where both can win.' },
+          { e: '🤝', t: 'Collaborate on a joint solution', ok: true, fb: 'Collaborating seeks a win for both sides.' },
+          { e: '🥧', t: 'Add value — juice stall + bakery deal', ok: true, fb: 'Integrative bargaining grows the pie before dividing it.' },
+          { e: '⚔️', t: 'Compete — winner takes all', ok: false, fb: 'Competing splits a fixed pie; one side loses.' },
+          { e: '🙈', t: 'Avoid — let the orange rot', ok: false, fb: 'Avoiding settles nothing.' }
+        ],
+        teach: 'Distributive = fixed pie, win–lose; integrative = bigger pie, win–win.'
+      },
+      {
+        type: 'match',
+        title: 'The Backup Basket',
+        prompt: 'Bilal can buy peel from the next town if talks fail. That is his…',
+        options: [
+          { e: '🧺', t: 'BATNA — best backup if no deal', ok: true, fb: 'BATNA is the best alternative to a negotiated agreement.' },
+          { e: '🍊', t: 'Position — the whole orange', ok: false, fb: 'A position is what he demands, not his backup.' },
+          { e: '😡', t: 'Relationship conflict', ok: false, fb: 'Anger at a person is relationship conflict, and it hurts.' },
+          { e: '💬', t: 'Task conflict', ok: false, fb: 'Debating the work itself is task conflict, which can help.' }
+        ],
+        teach: 'BATNA = your best backup; a strong BATNA strengthens your hand.'
+      }
+    ],
+    skeleton: [
+      'Define: Conflict is perceived incompatibility; negotiation settles it by exchanging offers.',
+      'Model: Five styles — compete, collaborate, compromise, avoid, accommodate; ask WHY (interests), not WHAT (positions), as in the orange story.',
+      'Explain: Task debate can help decisions, relationship anger hurts; distributive bargaining splits a fixed pie, integrative bargaining grows a bigger pie; BATNA is your best backup.',
+      'Example/Conclude: Juice to one, peel to the other — interests turn a fight into a feast.'
+    ]
+  },
+  13: {
+    world: 'Blueprint City',
+    place: 'A growing city where every street needs a designer',
+    hero: '🏙️',
+    cast: ['🏗️ Mayor Maryam', '🗺️ Planner Dev', '🧑‍🤝‍🧑 City Crew'],
+    sky: 'linear-gradient(180deg,#0f2027 0%,#2c5364 55%,#a8e063 100%)',
+    ground: '🏢🏗️🏠🌉🏢🏭🏠🏢',
+    intro: 'Design the city so work flows without chaos.',
+    missions: [
+      {
+        type: 'collect',
+        title: 'Gather the Building Blocks',
+        prompt: 'Collect true elements of organisational structure.',
+        options: [
+          { e: '🔧', t: 'Specialisation — divided tasks', ok: true, fb: 'Specialisation splits work into defined jobs.' },
+          { e: '🗂️', t: 'Departmentalisation — grouped jobs', ok: true, fb: 'Departmentalisation groups jobs into units.' },
+          { e: '👥', t: 'Span of control — reports per boss', ok: true, fb: 'Span of control sets how many report to one manager.' },
+          { e: '🎨', t: 'Office wall colour', ok: false, fb: 'Décor is not a structural element.' },
+          { e: '☕', t: 'Tea-break timing', ok: false, fb: 'Breaks do not design the structure.' }
+        ],
+        teach: 'Seven elements: specialisation, departmentalisation, chain of command, span of control, centralisation, formalisation, boundary spanning.'
+      },
+      {
+        type: 'match',
+        title: 'Two Bosses, One Builder',
+        prompt: 'A builder reports to both the roads chief and the bridges chief. This is…',
+        options: [
+          { e: '🔀', t: 'Matrix — breaks unity of command', ok: true, fb: 'Matrix gives two bosses, breaking unity of command.' },
+          { e: '🪜', t: 'Simple structure — one boss', ok: false, fb: 'Simple structure keeps authority with one person.' },
+          { e: '📜', t: 'Bureaucracy — strict rules', ok: false, fb: 'Bureaucracy runs on rules and hierarchy, not dual bosses.' },
+          { e: '🌐', t: 'Virtual — outsourced network', ok: false, fb: 'Virtual structures outsource core functions to a network.' }
+        ],
+        teach: 'Matrix = dual command; simple, bureaucracy and virtual are other designs.'
+      },
+      {
+        type: 'choice',
+        title: 'The Tall Tower Problem',
+        prompt: 'City crew grew huge; approvals crawl through many layers. Smarter span?',
+        options: [
+          { e: '🪜', t: 'Narrow span — more managers, taller tower', ok: false, fb: 'Span of 4 for 4096 workers needs 1365 managers — tall and slow.' },
+          { e: '🌉', t: 'Wider span — fewer layers, flatter city', ok: true, fb: 'Span of 8 for 4096 workers needs 585 managers — flatter, faster.' },
+          { e: '🔒', t: 'Centralise every decision at the top', ok: false, fb: 'Centralisation bottlenecks decisions with the mayor.' },
+          { e: '📏', t: 'Formalise every tiny step', ok: false, fb: 'Heavy formalisation stiffens the city into a mechanistic design.' }
+        ],
+        teach: '4096 workers: span 4 = 1365 managers; span 8 = 585. Mechanistic = strict, tall; organic = flat, loose.'
+      }
+    ],
+    skeleton: [
+      'Define: Structure is how tasks are divided, grouped and coordinated.',
+      'Model: Seven elements — specialisation, departmentalisation, chain of command, span of control, centralisation, formalisation, boundary spanning.',
+      'Explain: Matrix gives two bosses and breaks unity of command; 4096 workers need 1365 managers at span 4 but 585 at span 8; mechanistic designs are strict and tall, organic designs flat and loose; forms include simple, bureaucracy, matrix and virtual.',
+      'Example/Conclude: Stable work suits mechanistic order; changing work suits organic flexibility.'
+    ]
+  },
+  14: {
+    world: 'Hidden Temple Village',
+    place: 'A village whose real rules are carved where visitors cannot see',
+    hero: '🏯',
+    cast: ['🧓 Elder Uma', '🌱 Newcomer Nia', '🎭 Storyteller Sam'],
+    sky: 'linear-gradient(180deg,#134e5e 0%,#71b280 60%,#f9e79f 100%)',
+    ground: '🌴🏯🌴🛖🌴🎋🌴🏯',
+    intro: 'Learn the village way — deeper than what eyes can see.',
+    missions: [
+      {
+        type: 'clues',
+        title: 'Dig Below the Temple',
+        prompt: 'Tap clues pointing to basic assumptions — the deepest layer.',
+        options: [
+          { e: '🪨', t: '“Elders are always right” — never questioned', ok: true, fb: 'Unquestioned beliefs are basic assumptions, hardest to change.' },
+          { e: '👘', t: 'Festival clothes on display', ok: false, fb: 'Visible artefacts are the surface layer of culture.' },
+          { e: '📜', t: '“We value honesty” on the wall', ok: false, fb: 'Stated beliefs are espoused values, not assumptions.' },
+          { e: '🤫', t: 'Newcomers silently copy the old ways', ok: true, fb: 'Taken-for-granted ways reveal basic assumptions at work.' }
+        ],
+        teach: 'Schein: artefacts (seen) → espoused values (stated) → basic assumptions (deepest, hardest to change).'
+      },
+      {
+        type: 'order',
+        title: 'Nia Becomes a Villager',
+        prompt: 'Tap Nia’s socialisation journey in order.',
+        options: [
+          { e: '🎒', t: 'Pre-arrival — learns before joining', ok: true, fb: 'Pre-arrival brings expectations formed before entry.' },
+          { e: '👀', t: 'Encounter — reality meets expectations', ok: true, fb: 'Encounter tests expectations against real village life.' },
+          { e: '🦋', t: 'Metamorphosis — truly one of us', ok: true, fb: 'Metamorphosis means the newcomer has internalised the culture.' }
+        ],
+        teach: 'Socialisation: pre-arrival → encounter → metamorphosis.'
+      },
+      {
+        type: 'collect',
+        title: 'How the Village Teaches',
+        prompt: 'Collect ways newcomers learn the culture.',
+        options: [
+          { e: '📖', t: 'Stories of village heroes', ok: true, fb: 'Stories carry values in memorable form.' },
+          { e: '🎉', t: 'Rituals and festivals', ok: true, fb: 'Rituals repeat and reinforce what matters.' },
+          { e: '🗿', t: 'Symbols — the temple carving', ok: true, fb: 'Symbols stand for deeper shared meanings.' },
+          { e: '🌧️', t: 'The weather forecast', ok: false, fb: 'Weather teaches climate of the sky, not culture.' },
+          { e: '🧾', t: 'A price list', ok: false, fb: 'Prices alone do not transmit shared values.' }
+        ],
+        teach: 'Culture is learned via stories, rituals, symbols and language.'
+      }
+    ],
+    skeleton: [
+      'Define: Culture is shared values and assumptions guiding behaviour; climate is how it feels day to day.',
+      'Model: Schein’s layers — artefacts, espoused values, basic assumptions (hardest to change); types include clan, adhocracy, hierarchy and market.',
+      'Explain: Socialisation runs pre-arrival → encounter → metamorphosis; culture is learned through stories, rituals, symbols and language.',
+      'Example/Conclude: Change the poster and little moves — change basic assumptions and culture truly shifts.'
+    ]
+  },
+  15: {
+    world: 'River Dam Shift',
+    place: 'A valley town moving its river to a new course',
+    hero: '🌊',
+    cast: ['🧑‍🔧 Engineer Esha', '🧑‍🌾 Farmer Faris', '🏘️ Town Council'],
+    sky: 'linear-gradient(180deg,#355c7d 0%,#6c9b8f 55%,#f8b195 100%)',
+    ground: '🏔️🌊🏘️🌾🌊🏗️🌾🏔️',
+    intro: 'Move the river without flooding the town’s trust.',
+    missions: [
+      {
+        type: 'order',
+        title: 'Lewin’s River Steps',
+        prompt: 'Tap the change journey in Lewin’s order.',
+        options: [
+          { e: '🧊', t: 'Unfreeze — loosen old habits', ok: true, fb: 'Unfreezing breaks attachment to the old way.' },
+          { e: '🌊', t: 'Move — shift to the new course', ok: true, fb: 'Movement installs the new behaviour.' },
+          { e: '❄️', t: 'Refreeze — lock in the new way', ok: true, fb: 'Refreezing stabilises change so it lasts.' }
+        ],
+        teach: 'Lewin: unfreeze → move → refreeze.'
+      },
+      {
+        type: 'collect',
+        title: 'Scan the Horizon',
+        prompt: 'Collect PESTEL forces pushing the town to change.',
+        options: [
+          { e: '🏛️', t: 'Political — new water policy', ok: true, fb: 'Political forces reshape what towns must do.' },
+          { e: '💻', t: 'Technological — smart sensors', ok: true, fb: 'Technology opens new ways of working.' },
+          { e: '⚖️', t: 'Legal — new safety law', ok: true, fb: 'Legal change compels new practices.' },
+          { e: '🎲', t: 'Luck of the dice', ok: false, fb: 'Chance is not a PESTEL force.' },
+          { e: '🍰', t: 'Town bake-off results', ok: false, fb: 'A bake-off does not drive organisational change.' }
+        ],
+        teach: 'PESTEL: political, economic, social, technological, environmental, legal.'
+      },
+      {
+        type: 'clues',
+        title: 'Farmers at the Gate',
+        prompt: 'Farmers fear losing water. Tap every move that melts resistance.',
+        options: [
+          { e: '📚', t: 'Educate — show the water plan clearly', ok: true, fb: 'Education replaces fearful rumour with facts.' },
+          { e: '🤝', t: 'Involve — farmers help design channels', ok: true, fb: 'Involvement turns resisters into co-owners.' },
+          { e: '🛟', t: 'Support — help during the switch', ok: true, fb: 'Support eases the pain of adjusting.' },
+          { e: '⛓️', t: 'Coerce — force them first', ok: false, fb: 'Coercion is the last resort; it breeds lasting resistance.' }
+        ],
+        teach: 'Beat resistance: educate, involve, support — coercion last.'
+      }
+    ],
+    skeleton: [
+      'Define: Change is moving from a current state to a desired future state.',
+      'Model: Lewin — unfreeze, move, refreeze; force-field analysis weighs driving forces against restraining forces; PESTEL scans political, economic, social, technological, environmental and legal forces.',
+      'Explain: Resistance falls through education, involvement and support, with coercion last; appreciative inquiry builds on strengths through the 4Ds — discovery, dreaming, design, destiny.',
+      'Example/Conclude: Strengthen driving forces and soften restraining ones, then refreeze the new way.'
+    ]
+  },
+  16: {
+    world: 'Future Campus',
+    place: 'A campus where every kind of mind builds tomorrow together',
+    hero: '🌍',
+    cast: ['🧕 Student Sana', '🧑‍🦽 Designer Dan', '🌱 Green Club'],
+    sky: 'linear-gradient(180deg,#0f3460 0%,#533483 55%,#e94560 100%)',
+    ground: '🏫🌳🧑‍🤝‍🧑🌍♻️🌳🏫🌳',
+    intro: 'Build a campus that is fair to people and planet.',
+    missions: [
+      {
+        type: 'match',
+        title: 'Surface or Deep?',
+        prompt: 'Sana’s values and way of thinking differ from Dan’s. That diversity is…',
+        options: [
+          { e: '🧠', t: 'Deep-level — values and thinking', ok: true, fb: 'Deep-level diversity is values, beliefs and thinking styles.' },
+          { e: '👀', t: 'Surface-level — visible traits', ok: false, fb: 'Surface-level diversity is what eyes see first.' },
+          { e: '🎭', t: 'Stereotype threat', ok: false, fb: 'Stereotype threat is fear of confirming a negative stereotype.' },
+          { e: '🔥', t: 'Burnout', ok: false, fb: 'Burnout is exhaustion from chronic overload.' }
+        ],
+        teach: 'Diversity: surface = visible; deep = values and thinking.'
+      },
+      {
+        type: 'clues',
+        title: 'The Triple Bottom Line',
+        prompt: 'Tap every clue the campus truly serves people, planet and profit.',
+        options: [
+          { e: '🧑‍🤝‍🧑', t: 'Fair pay and safe work — people', ok: true, fb: 'People is one leg of the triple bottom line.' },
+          { e: '🌱', t: 'Solar roofs, less waste — planet', ok: true, fb: 'Planet is the environmental leg.' },
+          { e: '💰', t: 'Sustainable surplus — profit', ok: true, fb: 'Profit keeps the mission alive.' },
+          { e: '📜', t: 'Only obeying the law', ok: false, fb: 'CSR goes beyond law; mere compliance is not enough.' }
+        ],
+        teach: 'Triple bottom line: people, planet, profit. CSR = responsibility beyond law.'
+      },
+      {
+        type: 'choice',
+        title: 'Always-On Alert',
+        prompt: 'Club chats ping all night; members are exhausted. Healthiest fix?',
+        options: [
+          { e: '📱', t: 'Stay always-on, reply instantly', ok: false, fb: 'Always-on culture erodes rest and feeds burnout.' },
+          { e: '🌙', t: 'Set boundaries — quiet hours', ok: true, fb: 'Work–life boundaries protect recovery and performance.' },
+          { e: '☕', t: 'More coffee, less sleep', ok: false, fb: 'Caffeine masks exhaustion; it does not cure it.' },
+          { e: '🏃', t: 'Add more tasks to forget stress', ok: false, fb: 'More load deepens burnout.' }
+        ],
+        teach: 'Boundaries beat always-on; unchecked overload leads to burnout.'
+      }
+    ],
+    skeleton: [
+      'Define: Contemporary issues include diversity, well-being, ethics and social responsibility.',
+      'Model: Diversity is surface-level (visible) or deep-level (values and thinking); stereotype threat can depress performance; ethics weighs utilitarian outcomes, rights and justice.',
+      'Explain: Work–life boundaries guard against always-on burnout; the triple bottom line balances people, planet and profit; CSR acts beyond what law requires.',
+      'Example/Conclude: A campus fair to people and planet, within the law and beyond it, wins lasting trust.'
+    ]
+  }
+};
+
+const OB_WORLDS = Object.assign({}, WORLDS_A, WORLDS_B);
+// =========================================================================
+// OB WORLDS ENGINE — every week is an explorable place, not a slide.
+// Story + characters + choices with consequences. 3 missions per world:
+// choice / collect / order / match / clues. Earn ⭐⭐⭐, then exam line.
+// =========================================================================
 function mountObVisual(type, el, titleEl) {
-  const map = {
-    luthans: renderVisLuthans,
-    ipo: renderVisIpo,
-    ocean: renderVisOcean,
-    attribution: renderVisAttribution,
-    stress: renderVisStress,
-    maslow: renderVisMaslow,
-    mps: renderVisMps,
-    equilibrium: renderVisEquilibrium,
-    comm: renderVisComm,
-    leadership: renderVisLeadership,
-    power: renderVisPower,
-    conflict: renderVisConflict,
-    span: renderVisSpan,
-    schein: renderVisSchein,
-    lewin: renderVisLewin,
-    triple: renderVisTriple,
-  };
-  if (map[type]) map[type](el, titleEl);
-}
+  const data = OB_WEEKS.find(w => w.visualType === type) || OB_WEEKS[obState.week - 1];
+  const world = (typeof OB_WORLDS !== 'undefined' && OB_WORLDS[data.week]) || null;
+  if (!world) { el.innerHTML = '<p class="text-sm text-slate-600">World loading…</p>'; return; }
+  let mission = 0, stars = 0;
+  const total = world.missions.length;
 
-// W1: OB Iceberg SVG + Luthans Manager Comparison
-function renderVisLuthans(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'The OB Iceberg & Effective vs. Successful Managers';
-  const profiles = {
-    average: { label: 'Average Manager', note: 'Spends most time on routine traditional paperwork.', vals: [32, 29, 20, 19] },
-    successful: { label: 'Successful (Promoted Fast)', note: 'Spends 48% networking to get promoted faster!', vals: [13, 28, 11, 48] },
-    effective: { label: 'Effective (Best Team)', note: 'Spends 44% communicating & 26% developing people—happiest, strongest teams!', vals: [19, 44, 26, 11] },
-  };
-  const labels = ['Traditional (Paperwork)', 'Communication', 'HRM (People Care)', 'Networking'];
-  const colors = ['#64748b', '#123c8c', '#059669', '#b88e28'];
-  let mode = 'effective';
-
-  el.innerHTML = `
-    <div>
-      <div class="rounded-2xl overflow-hidden border border-sky-200 bg-gradient-to-b from-sky-50 via-sky-100 to-[#0c2963] p-4 text-center">
-        <svg viewBox="0 0 360 155" class="w-full max-w-sm mx-auto mb-2" aria-label="OB Iceberg Illustration">
-          <rect x="0" y="0" width="360" height="68" fill="#e0f2fe" rx="10"/>
-          <polygon points="180,10 132,68 228,68" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
-          <text x="180" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="#123c8c">SMALL PART VISIBLE</text>
-          <path d="M0,68 Q45,60 90,68 T180,68 T270,68 T360,68 L360,155 L0,155 Z" fill="#0c2963"/>
-          <polygon points="132,68 228,68 286,142 180,150 74,142" fill="#1e4fae" opacity="0.9" stroke="#60a5fa" stroke-width="1.5"/>
-          <text x="180" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#f1d27a">MOST IS HIDDEN</text>
-          <text x="180" y="128" text-anchor="middle" font-size="12" fill="#dbeafe">Attitudes · Feelings · Norms</text>
-        </svg>
-        <div class="flex flex-wrap justify-center gap-1.5 pb-3 border-b border-dashed border-sky-300/60">
-          <span class="px-2.5 py-0.5 rounded-full bg-white text-[#123c8c] text-xs font-semibold">Org Chart</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-white text-[#123c8c] text-xs font-semibold">Rules</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-white text-[#123c8c] text-xs font-semibold">Job Titles</span>
-        </div>
-        <div class="flex flex-wrap justify-center gap-1.5 pt-3">
-          <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25 text-xs">Trust</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25 text-xs">Stress</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25 text-xs">Habits</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25 text-xs">Politics</span>
-        </div>
-      </div>
-      <details class="ob-more mt-4"><summary>Also: effective vs. successful managers</summary>
-      <div class="space-y-3 pt-3">
-        <div class="flex flex-wrap gap-1.5">
-          ${Object.entries(profiles).map(([k, v]) => `<button data-lmode="${k}" class="luth-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition">${v.label}</button>`).join('')}
-        </div>
-        <div id="luth-note" class="text-xs sm:text-sm text-slate-700 bg-blue-50/70 border border-blue-200/70 rounded-xl px-3.5 py-2"></div>
-        <div id="luth-bars" class="space-y-2.5"></div>
-        <p class="text-xs text-slate-400">Textbook data — Luthans’ study of 450+ managers (Robbins Exhibit 1.2)</p>
-      </div></details>
-    </div>
-  `;
-
-  function update() {
-    const p = profiles[mode];
-    el.querySelectorAll('.luth-btn').forEach(b => {
-      const active = b.dataset.lmode === mode;
-      b.className = `luth-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${active ? 'bg-[#123c8c] text-white border-[#123c8c]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`;
-    });
-    document.getElementById('luth-note').textContent = p.note;
-    document.getElementById('luth-bars').innerHTML = labels.map((lbl, i) => `
-      <div class="space-y-1">
-        <div class="flex justify-between text-xs font-medium text-slate-700"><span>${lbl}</span><span class="font-bold">${p.vals[i]}%</span></div>
-        <div class="h-3.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full transition-all duration-500" style="width:${p.vals[i]}%; background:${colors[i]}"></div></div>
-      </div>
-    `).join('');
-  }
-  el.querySelectorAll('.luth-btn').forEach(b => b.addEventListener('click', () => { mode = b.dataset.lmode; update(); }));
-  update();
-}
-
-// W2: I → P → O conveyor — packet travels Inputs → Processes → Outcomes
-function renderVisIpo(el, titleEl) {
-  if (titleEl) titleEl.textContent = '4 Sciences Behind OB & The I → P → O Model';
-  const levels = {
-    individual: { title: 'Individual', i: 'Personality · Values', p: 'Motivation · Perception', o: 'Performance · Attitudes' },
-    group: { title: 'Group', i: 'Roles · Structure', p: 'Leadership · Conflict', o: 'Cohesion · Synergy' },
-    org: { title: 'Organisation', i: 'Structure · Culture', p: 'HR · Change', o: 'Productivity · Survival' },
-  };
-  let cur = 'individual', step = 0, timer = null;
-  el.innerHTML = `
-    <div class="flex flex-wrap gap-2">${Object.entries(levels).map(([k, v]) => `<button data-lv="${k}" class="ipo-btn obx-chip" aria-pressed="${k === cur}">${v.title} level</button>`).join('')}
-      <button id="ipo-play" class="obx-chip obx-on">▶ Send it through</button></div>
-    <div class="relative pt-7">
-      <div id="ipo-packet" class="obx-actor absolute top-0 text-2xl" style="left:8%" aria-hidden="true">📦</div>
-      <div id="ipo-flow" class="grid grid-cols-3 gap-2 sm:gap-3"></div>
-    </div>
-    <div id="ipo-out" class="obx-out" aria-live="polite"></div>
-    <details class="ob-more"><summary>Also: the 4 sciences behind OB</summary><div class="pt-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-      <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><div class="font-bold text-blue-700 uppercase">1 person</div><div class="font-bold text-sm">Psychology</div><div class="text-slate-600">Mind, stress, learning</div></div>
-      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="font-bold text-emerald-700 uppercase">Pairs</div><div class="font-bold text-sm">Social Psych</div><div class="text-slate-600">Influence &amp; trust</div></div>
-      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="font-bold text-amber-700 uppercase">Groups</div><div class="font-bold text-sm">Sociology</div><div class="text-slate-600">Teams &amp; structure</div></div>
-      <div class="p-3 rounded-xl bg-purple-50 border border-purple-200"><div class="font-bold text-purple-700 uppercase">Culture</div><div class="font-bold text-sm">Anthropology</div><div class="text-slate-600">Values &amp; rituals</div></div>
-    </div></details>`;
-  const boxes = () => {
-    const d = levels[cur];
-    const cols = [['1 · INPUTS', 'nouns — what you start with', d.i, '#eff6ff', '#123c8c'], ['2 · PROCESSES', 'verbs — what people do', d.p, '#fffbeb', '#92400e'], ['3 · OUTCOMES', 'results — what you get', d.o, '#ecfdf5', '#065f46']];
-    document.getElementById('ipo-flow').innerHTML = cols.map((c, i) => `
-      <button data-ipo-step="${i}" aria-pressed="${i === step}" class="obx-fade text-left rounded-2xl p-3 sm:p-4 border-2" style="background:${c[3]};border-color:${i === step ? c[4] : '#e2e8f0'};opacity:${i === step ? 1 : .62}">
-        <div class="text-[11px] sm:text-xs uppercase font-bold" style="color:${c[4]}">${c[0]}</div>
-        <div class="text-[11px] text-slate-500">${c[1]}</div>
-        <div class="text-sm sm:text-base font-bold text-[#13223b] mt-1">${c[2]}</div>
-      </button>`).join('');
-    el.querySelectorAll('[data-ipo-step]').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.ipoStep))));
-    const names = ['Inputs are the NOUNS you start with.', 'Processes are the VERBS — actions that transform inputs.', 'Outcomes are the RESULTS. Change a process, change the result!'];
-    document.getElementById('ipo-out').innerHTML = `<strong>${levels[cur].title} level:</strong> ${names[step]} <span class="text-slate-500">Remember contingency: X leads to Y only under situation Z.</span>`;
-    document.getElementById('ipo-packet').style.left = ['8%', '46%', '84%'][step];
-    el.querySelectorAll('.ipo-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lv === cur)));
-  };
-  function show(i) { step = i; boxes(); }
-  el.querySelectorAll('.ipo-btn').forEach(b => b.addEventListener('click', () => { cur = b.dataset.lv; show(0); }));
-  document.getElementById('ipo-play').addEventListener('click', e => {
-    if (timer) { clearInterval(timer); timer = null; e.target.textContent = '▶ Send it through'; return; }
-    show(0); e.target.textContent = '⏸ Pause';
-    timer = setInterval(() => { if (step >= 2) { clearInterval(timer); timer = null; e.target.textContent = '▶ Send it through'; } else show(step + 1); }, 1100);
-  });
-  boxes();
-}
-
-
-// W3: Big Five (OCEAN) Sliders + Live Radar Chart
-function renderVisOcean(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Build Your Big Five (OCEAN) Radar Chart';
-  const vals = [78, 86, 62, 74, 34];
-  const labels = ['Openness', 'Conscientiousness', 'Extraversion', 'Agreeableness', 'Neuroticism'];
-  el.innerHTML = `
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
-      <div class="space-y-2.5">
-        ${labels.map((l, i) => `
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1"><span>${l}${i === 1 ? ' (#1 Job Predictor)' : ''}</span><span id="ov-${i}" class="text-[#123c8c]">${vals[i]}%</span></div>
-            <input type="range" min="0" max="100" value="${vals[i]}" data-oi="${i}" class="ocean-rng w-full accent-[#123c8c]" />
-          </div>
-        `).join('')}
-        <div id="ocean-tip" class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700"></div>
-        <details class="ob-more"><summary>Also: values compass &amp; Dark Triad</summary>
-          <div class="pt-3 space-y-2 text-xs">
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">🧭 <strong>Terminal values</strong> = destination (peace, success) · <strong>Instrumental</strong> = road (kindness, discipline)</div>
-            <div class="p-3 rounded-xl bg-slate-800 text-white">🎭 <strong>Dark Triad:</strong> Machiavellianism (manipulative) · Narcissism (arrogant) · Psychopathy (no remorse)</div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">MBTI = 16 boxes, popular for self-awareness · Big Five = stronger science</div>
-          </div></details>
-      </div>
-      <div class="relative h-64 sm:h-72"><canvas id="ob-ocean-chart"></canvas></div>
-    </div>
-  `;
-  const chart = typeof Chart !== 'undefined' ? new Chart(document.getElementById('ob-ocean-chart'), {
-    type: 'radar',
-    data: {
-      labels,
-      datasets: [{
-        data: [...vals],
-        backgroundColor: 'rgba(18, 60, 140, 0.16)',
-        borderColor: '#123c8c',
-        pointBackgroundColor: '#b88e28',
-        borderWidth: 2,
-      }],
-    },
-    options: { responsive: true, maintainAspectRatio: false, scales: { r: { min: 0, max: 100, ticks: { display: false } } }, plugins: { legend: { display: false } } },
-  }) : null;
-  if (chart) state.activeChart = chart;
-
-  function tip() {
-    const c = vals[1];
-    document.getElementById('ocean-tip').innerHTML = c >= 75
-      ? '<strong>Strong Delivery Profile:</strong> High Conscientiousness = organised, reliable, and top overall job performance!'
-      : '<strong>Idea Builder:</strong> Pair your strengths with clear checklists and deadlines to hit peak output.';
-  }
-  tip();
-  el.querySelectorAll('.ocean-rng').forEach(r => r.addEventListener('input', () => {
-    const i = Number(r.dataset.oi);
-    vals[i] = Number(r.value);
-    document.getElementById(`ov-${i}`).textContent = `${vals[i]}%`;
-    if (chart) { chart.data.datasets[0].data = [...vals]; chart.update(); }
-    tip();
-  }));
-}
-
-// W4: D-C-C Attribution Detective + Bias Traps
-function renderVisAttribution(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'D-C-C Detective Test & Shortcut Traps';
-  const s = { d: true, c: true, k: false };
-  el.innerHTML = `
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div class="space-y-2.5">
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Tap the 3 clues for a late teammate:</div>
-        <button id="att-d" class="w-full p-3 rounded-xl border text-left transition"></button>
-        <button id="att-c" class="w-full p-3 rounded-xl border text-left transition"></button>
-        <button id="att-k" class="w-full p-3 rounded-xl border text-left transition"></button>
-        <div id="att-result" class="p-3.5 rounded-2xl border text-xs sm:text-sm font-medium"></div>
-      </div>
-      <details class="ob-more"><summary>Also: 4 shortcut traps</summary><div class="grid grid-cols-2 gap-2.5 text-xs pt-3">
-        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><strong class="text-amber-900">Halo Effect</strong><p class="text-slate-600 mt-1">One good trait makes you assume everything about them is great.</p></div>
-        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><strong class="text-[#123c8c]">Selective Perception</strong><p class="text-slate-600 mt-1">Seeing only what fits your own interests or habits.</p></div>
-        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><strong class="text-emerald-900">Contrast Effect</strong><p class="text-slate-600 mt-1">Judging someone by comparing to the last person you saw.</p></div>
-        <div class="p-3 rounded-xl bg-purple-50 border border-purple-200"><strong class="text-purple-900">Stereotyping</strong><p class="text-slate-600 mt-1">Judging one person using a label for their whole group.</p></div>
-      </div></details>
-    </div>
-  `;
-  function render() {
-    document.getElementById('att-d').className = `w-full p-3 rounded-xl border text-left transition ${s.d ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-300'}`;
-    document.getElementById('att-d').innerHTML = `<strong class="text-xs">1. Distinctiveness: ${s.d ? 'HIGH (Unusual)' : 'LOW (Always)'}</strong>`;
-    document.getElementById('att-c').className = `w-full p-3 rounded-xl border text-left transition ${s.c ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-300'}`;
-    document.getElementById('att-c').innerHTML = `<strong class="text-xs">2. Consensus: ${s.c ? 'HIGH (Everyone too)' : 'LOW (Only them)'}</strong>`;
-    document.getElementById('att-k').className = `w-full p-3 rounded-xl border text-left transition ${!s.k ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-300'}`;
-    document.getElementById('att-k').innerHTML = `<strong class="text-xs">3. Consistency: ${s.k ? 'HIGH (Happens often)' : 'LOW (Rare today)'}</strong>`;
-    const ext = (s.d ? 1 : 0) + (s.c ? 1 : 0) + (!s.k ? 1 : 0) >= 2;
-    const res = document.getElementById('att-result');
-    res.className = `p-3.5 rounded-2xl border text-xs sm:text-sm ${ext ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-amber-50 border-amber-300 text-amber-950'}`;
-    const score = (s.d ? 1 : 0) + (s.c ? 1 : 0) + (!s.k ? 1 : 0);
-    const scale = `<div class="mt-2.5"><div class="flex justify-between text-[11px] font-bold"><span>🧍 PERSON</span><span>${score}/3 clues → situation</span><span>SITUATION 🚌</span></div><div class="relative h-3 rounded-full mt-1" style="background:linear-gradient(90deg,#f59e0b,#e2e8f0,#059669)"><div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-white border-[3px] border-[#13223b] obx-actor" style="left:${[8,38,68,94][score]}%"></div></div></div>`;
-    res.innerHTML = (ext
-      ? '<strong>EXTERNAL (The Situation):</strong> Probably the bus/traffic—not their character!'
-      : '<strong>INTERNAL (The Person):</strong> Looks like a repeated personal habit.') + scale;
-  }
-  ['d', 'c', 'k'].forEach(k => document.getElementById(`att-${k}`).addEventListener('click', () => { s[k] = !s[k]; render(); }));
-  render();
-}
-
-// W5: Stress Inverted-U Chart (Chart.js) + ABC Attitudes
-function renderVisStress(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Stress–Performance Inverted-U Curve';
-  el.innerHTML = `
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
-      <div class="space-y-3">
-        <div class="relative h-56"><canvas id="ob-stress-chart"></canvas></div>
+  function sceneHTML() {
+    return `
+    <div class="obw-scene" style="background:${world.sky}" role="img" aria-label="${world.world}: ${world.place}">
+      <div class="absolute inset-x-0 top-0 p-4 sm:p-5 flex items-start justify-between gap-3">
         <div>
-          <div class="flex justify-between text-xs font-semibold mb-1"><span>Stress Level (illustrative curve)</span><span id="st-lbl" class="text-[#123c8c]">Middle (Sweet Spot)</span></div>
-          <input id="st-rng" type="range" min="0" max="100" step="5" value="50" class="w-full accent-[#123c8c]" />
-          <div class="flex justify-between text-[11px] font-bold"><span class="text-slate-500">🎸 too loose<br>Boredom</span><span class="text-emerald-700 text-center">🎵 just right<br>Eustress = peak</span><span class="text-rose-600 text-right">💥 too tight<br>Distress / burnout</span></div>
+          <div class="text-[11px] uppercase tracking-widest font-black text-white/85">Week ${data.week} world</div>
+          <div class="font-display text-2xl sm:text-3xl font-bold drop-shadow">${world.world}</div>
+          <div class="text-sm text-white/90">${world.place}</div>
         </div>
+        <div class="text-2xl shrink-0" aria-label="${stars} of ${total} stars earned">${'⭐'.repeat(stars)}<span class="opacity-35">${'⭐'.repeat(total - stars)}</span></div>
       </div>
-      <details class="ob-more"><summary>Also: ABC of any attitude</summary><div class="space-y-3 text-xs pt-3">
-        <div class="font-bold uppercase tracking-wider text-slate-500">ABC of Any Attitude</div>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><strong>A · Affect</strong><div class="text-slate-600 mt-1">How you FEEL</div></div>
-          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><strong>B · Behaviour</strong><div class="text-slate-600 mt-1">How you ACT</div></div>
-          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><strong>C · Cognition</strong><div class="text-slate-600 mt-1">What you THINK</div></div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-          <strong class="text-[#123c8c]">Guitar String Rule:</strong> Too loose = flat boredom. Just right = peak focus (Eustress). Too tight = snap! (Burnout / Distress).
-        </div>
-      </div></details>
-    </div>
-  `;
-  const xs = Array.from({ length: 21 }, (_, i) => i * 5);
-  const ys = xs.map(x => Math.max(10, Math.round(98 - Math.pow((x - 50) / 5.4, 2))));
-  const chart = typeof Chart !== 'undefined' ? new Chart(document.getElementById('ob-stress-chart'), {
-    type: 'line',
-    data: {
-      labels: xs.map(x => `${x}%`),
-      datasets: [
-        { data: ys, borderColor: '#123c8c', backgroundColor: 'rgba(18,60,140,0.1)', fill: true, tension: 0.4, pointRadius: 0 },
-        { data: xs.map((x, i) => x === 50 ? ys[i] : null), pointRadius: 8, pointBackgroundColor: '#b88e28', borderColor: '#b88e28', showLine: false },
-      ],
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 110 } } },
-  }) : null;
-  if (chart) state.activeChart = chart;
-  document.getElementById('st-rng').addEventListener('input', e => {
-    const v = Number(e.target.value);
-    const zone = v < 30 ? 'Boredom' : v <= 65 ? 'Sweet Spot (Eustress)' : 'Burnout (Distress)';
-    document.getElementById('st-lbl').textContent = `${zone}`;
-    if (chart) { chart.data.datasets[1].data = xs.map((x, i) => x === v ? ys[i] : null); chart.update(); }
-  });
-}
-
-// W6: Maslow Pyramid + Herzberg Split
-function renderVisMaslow(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Maslow’s Needs Pyramid & Herzberg’s Two-Factor Split';
-  const tiers = [
-    { name: '5. Self-Actualisation', w: '40%', c: '#123c8c', h: 'Motivator (Growth)', ex: 'Becoming your best self & creative mastery.' },
-    { name: '4. Esteem', w: '56%', c: '#1d4ed8', h: 'Motivator (Praise)', ex: 'Respect, achievement & confidence.' },
-    { name: '3. Social (Belonging)', w: '72%', c: '#0284c7', h: 'Bridge Need', ex: 'Friends, teamwork & feeling included.' },
-    { name: '2. Safety & Security', w: '86%', c: '#0d9488', h: 'Hygiene Factor', ex: 'Safe campus, job security & clear rules.' },
-    { name: '1. Physiological', w: '100%', c: '#b88e28', h: 'Hygiene Factor', ex: 'Food, water, rest & basic pay.' },
-  ];
-  el.innerHTML = `
-    <div>
-      <div class="flex flex-col items-center gap-1.5 max-w-xl mx-auto">
-        ${tiers.map((t, i) => `<button data-mt="${i}" style="width:${t.w}; background:${t.c}" class="mas-b text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-sm hover:brightness-110 transition">${t.name}</button>`).join('')}
-        <div id="mas-d" class="w-full mt-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 text-center">Tap any level. Pyramid widths are illustrative, not measured data.</div>
-        <button id="mas-lock" class="obx-chip mt-2" aria-pressed="false">🍽 Take away food &amp; safety…</button>
+      <div class="absolute inset-x-0 bottom-9 flex items-end justify-center gap-4 sm:gap-8 px-4">
+        <div class="text-center"><div class="obw-cast">${(world.cast[0] || '').split(' ')[0]}</div><div class="text-[11px] font-bold bg-black/35 rounded-full px-2 py-0.5">${(world.cast[0] || '').split(' ').slice(1).join(' ')}</div></div>
+        <div class="text-center"><div class="obw-hero">${world.hero}</div></div>
+        <div class="text-center"><div class="obw-cast">${(world.cast[1] || '').split(' ')[0]}</div><div class="text-[11px] font-bold bg-black/35 rounded-full px-2 py-0.5">${(world.cast[1] || '').split(' ').slice(1).join(' ')}</div></div>
+        <div class="text-center hidden sm:block"><div class="obw-cast">${(world.cast[2] || '').split(' ')[0]}</div><div class="text-[11px] font-bold bg-black/35 rounded-full px-2 py-0.5">${(world.cast[2] || '').split(' ').slice(1).join(' ')}</div></div>
       </div>
-      <details class="ob-more mt-4"><summary>Also: Herzberg — hygiene vs. motivators</summary>
-      <div class="space-y-2.5 text-xs pt-3">
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><strong>Hygiene Factors (Fix the AC):</strong> Pay, safety, rules. Fixing them stops complaints — moves you to <em>Neutral</em>.</div>
-        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200"><strong class="text-emerald-900">Motivators (Earn the Trophy):</strong> Praise, growth, ownership. These spark real passion &amp; joy!</div>
-      </div></details>
+      <div class="absolute inset-x-0 bottom-0 text-center text-xl tracking-[.35em] bg-black/25 py-1" aria-hidden="true">${world.ground}</div>
     </div>
-  `;
-  document.getElementById('mas-lock').addEventListener('click', e => {
-    const locked = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-    e.currentTarget.setAttribute('aria-pressed', String(locked));
-    e.currentTarget.textContent = locked ? '🍽 Give food & safety back' : '🍽 Take away food & safety…';
-    el.querySelectorAll('.mas-b').forEach((b, i) => { b.style.opacity = locked && i < 3 ? .3 : 1; b.style.filter = locked && i < 3 ? 'grayscale(1)' : 'none'; });
-    document.getElementById('mas-d').innerHTML = locked
-      ? '🔒 <strong>Base unmet:</strong> hungry or unsafe, nobody chases trophies — lower needs unlock the floors above.'
-      : '✅ Base secure again — esteem and growth switch back on.';
-  });
-  el.querySelectorAll('.mas-b').forEach(b => b.addEventListener('click', () => {
-    const t = tiers[Number(b.dataset.mt)];
-    document.getElementById('mas-d').innerHTML = `<strong>${t.name}</strong> · <span class="text-[#123c8c] font-semibold">${t.h}</span> — ${t.ex}`;
-  }));
-}
-
-// W7: Live Vroom E × I × V & MPS Calculator
-function renderVisMps(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Live Motivation Calculators (MPS & Vroom E×I×V)';
-  el.innerHTML = `
-    <div>
-      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
-        <div class="font-bold text-[#123c8c] uppercase tracking-wider">1. Job Characteristics (MPS)</div>
-        <label class="block">Variety + Identity + Significance avg: <strong id="m-avg">7</strong>/10<input id="m-a" type="range" min="0" max="10" value="7" class="w-full accent-[#123c8c]"></label>
-        <label class="block">Autonomy (×): <strong id="m-au">7</strong>/10<input id="m-b" type="range" min="0" max="10" value="7" class="w-full accent-[#b88e28]"></label>
-        <label class="block">Feedback (×): <strong id="m-fb">7</strong>/10<input id="m-c" type="range" min="0" max="10" value="7" class="w-full accent-[#059669]"></label>
-        <div id="m-res" class="text-center p-2.5 rounded-xl bg-white border border-blue-200 font-bold text-lg text-[#123c8c]">MPS = 343 / 1000</div>
-      </div>
-      <details class="ob-more mt-4"><summary>Also: Vroom — E × I × V</summary>
-      <div class="p-4 rounded-2xl bg-gradient-to-br from-[#0c2963] to-[#123c8c] text-white space-y-2.5 text-xs mt-3">
-        <div class="font-bold text-amber-300 uppercase tracking-wider">2. Vroom Expectancy (E × I × V)</div>
-        <label class="block">Expectancy (Effort → Win): <strong id="v-e">0.8</strong><input id="ve" type="range" min="0" max="10" value="8" class="w-full accent-amber-400"></label>
-        <label class="block">Instrumentality (Win → Prize): <strong id="v-i">0.8</strong><input id="vi" type="range" min="0" max="10" value="8" class="w-full accent-amber-400"></label>
-        <label class="block">Valence (Want the Prize?): <strong id="v-v">0.9</strong><input id="vv" type="range" min="0" max="10" value="9" class="w-full accent-amber-400"></label>
-        <div id="v-res" class="text-center p-2.5 rounded-xl bg-white/15 font-bold text-lg text-amber-300">Motivation = 58%</div>
-      </div></details>
-    </div>
-  `;
-  function updateMps() {
-    const a = Number(document.getElementById('m-a').value);
-    const b = Number(document.getElementById('m-b').value);
-    const c = Number(document.getElementById('m-c').value);
-    document.getElementById('m-avg').textContent = a;
-    document.getElementById('m-au').textContent = b;
-    document.getElementById('m-fb').textContent = c;
-    document.getElementById('m-res').textContent = `MPS = ${a * b * c} / 1000${(b === 0 || c === 0) ? ' (ZERO!)' : ''}`;
-  }
-  function updateV() {
-    const e = Number(document.getElementById('ve').value) / 10;
-    const i = Number(document.getElementById('vi').value) / 10;
-    const v = Number(document.getElementById('vv').value) / 10;
-    document.getElementById('v-e').textContent = e.toFixed(1);
-    document.getElementById('v-i').textContent = i.toFixed(1);
-    document.getElementById('v-v').textContent = v.toFixed(1);
-    const zero = e === 0 ? 'Expectancy' : i === 0 ? 'Instrumentality' : v === 0 ? 'Valence' : null;
-    document.getElementById('v-res').textContent = zero ? `⛓️‍💥 ${zero} = 0 → Motivation = 0%` : `Motivation = ${Math.round(e * i * v * 100)}%`;
-  }
-  ['m-a', 'm-b', 'm-c'].forEach(id => document.getElementById(id).addEventListener('input', updateMps));
-  ['ve', 'vi', 'vv'].forEach(id => document.getElementById(id).addEventListener('input', updateV));
-}
-
-// W8: Tuckman journey scrubber + halfway alarm + group-vs-team synergy
-function renderVisEquilibrium(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Tuckman’s 5 Stages & The Halfway Alarm Clock';
-  const stages = [
-    ['1 · Forming', '🛗', 'Polite start — strangers in an elevator, learning roles.', 42],
-    ['2 · Storming', '🌊', 'Healthy debate over who steers. Conflict here is normal!', 26],
-    ['3 · Norming', '🤝', 'Shared rules & trust click in. Roles settle.', 66],
-    ['4 · Performing', '🚣', 'Peak synergy — one rowing team beats five solo rowers.', 95],
-    ['5 · Adjourning', '🎉', 'Wrap up, celebrate results, say goodbye.', 58],
-  ];
-  let cur = 0, team = true, timer = null;
-  el.innerHTML = `
-    <div class="obx-scene bg-gradient-to-b from-sky-50 to-emerald-50 p-4">
-      <svg viewBox="0 0 360 120" class="w-full" role="img" aria-label="Team performance curve across the five stages (illustrative shape)">
-        <path d="M20,86 L105,104 L190,58 L275,24 L340,68" fill="none" stroke="#123c8c" stroke-width="3" stroke-linecap="round"/>
-        ${stages.map((s, i) => `<circle data-tuck-dot="${i}" cx="${[20, 105, 190, 275, 340][i]}" cy="${[86, 104, 58, 24, 68][i]}" r="7" fill="#fff" stroke="#b88e28" stroke-width="3"/>`).join('')}
-        <text x="20" y="118" font-size="11" fill="#475569">Forming</text><text x="82" y="118" font-size="11" fill="#475569">Storming</text>
-        <text x="168" y="118" font-size="11" fill="#475569">Norming</text><text x="248" y="118" font-size="11" fill="#475569">Performing</text><text x="312" y="118" font-size="11" fill="#475569">Adjourning</text>
-      </svg>
-      <div class="text-center text-5xl py-1" id="tuck-emoji" aria-hidden="true">🛗</div>
-      <div id="tuck-out" class="obx-out text-center" aria-live="polite"></div>
-      <p class="text-[11px] text-slate-400 mt-1 text-center">Curve shape is illustrative, not measured data.</p>
-    </div>
-    <div class="flex items-center gap-3">
-      <button id="tuck-play" class="obx-chip obx-on shrink-0">▶ Play journey</button>
-      <input id="tuck-range" type="range" min="0" max="4" step="1" value="0" class="obx-range flex-1" aria-label="Scrub team stages">
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <button id="tuck-half" class="text-left p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-sm" aria-pressed="false">⏰ <strong>Halfway alarm:</strong> tap to see the temporary-group wake-up</button>
-      <button id="tuck-syn" class="text-left p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-sm" aria-pressed="true"></button>
+    <p class="text-base font-semibold text-[#13223b]">🎯 ${world.intro}</p>
+    <div class="flex items-center gap-1.5" aria-hidden="true">
+      ${world.missions.map((m, i) => `<span class="h-2 flex-1 rounded-full ${i < mission ? 'bg-emerald-500' : i === mission ? 'bg-amber-400' : 'bg-slate-200'}"></span>`).join('')}
     </div>`;
-  function show(i) {
-    cur = i;
-    document.getElementById('tuck-range').value = i;
-    document.getElementById('tuck-emoji').textContent = stages[i][1];
-    document.getElementById('tuck-out').innerHTML = `<strong class="text-base">${stages[i][0]}</strong><br>${stages[i][2]}`;
-    el.querySelectorAll('[data-tuck-dot]').forEach((d, j) => { d.setAttribute('fill', j === i ? '#b88e28' : '#fff'); d.setAttribute('r', j === i ? 10 : 7); });
   }
-  function synergy() {
-    const b = document.getElementById('tuck-syn');
-    b.setAttribute('aria-pressed', String(team));
-    b.innerHTML = team
-      ? '🚣 <strong>Work TEAM:</strong> 1+1+1+1 = <strong>6</strong> — synergy, more than the sum <span class="text-slate-500">(tap for group)</span>'
-      : '🛗 <strong>Work GROUP:</strong> 1+1+1+1 = <strong>4</strong> — just solo scores added <span class="text-slate-500">(tap for team)</span>';
+
+  function shuffled(arr, seed) {
+    const a = arr.map((v, i) => ({ v, i }));
+    let s = seed * 7919 + 13;
+    for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor((s / 233280) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
   }
-  document.getElementById('tuck-range').addEventListener('input', e => show(Number(e.target.value)));
-  document.getElementById('tuck-syn').addEventListener('click', () => { team = !team; synergy(); });
-  document.getElementById('tuck-half').addEventListener('click', e => {
-    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-    e.currentTarget.setAttribute('aria-pressed', String(on));
-    e.currentTarget.innerHTML = on
-      ? '⏰ <strong>50% of time gone → ALARM!</strong> Punctuated equilibrium: cruise, wake up exactly halfway, change strategy, sprint to finish.'
-      : '⏰ <strong>Halfway alarm:</strong> tap to see the temporary-group wake-up';
-    if (on) show(2);
-  });
-  document.getElementById('tuck-play').addEventListener('click', e => {
-    if (timer) { clearInterval(timer); timer = null; e.target.textContent = '▶ Play journey'; return; }
-    show(0); e.target.textContent = '⏸ Pause';
-    timer = setInterval(() => { if (cur >= 4) { clearInterval(timer); timer = null; e.target.textContent = '▶ Play journey'; } else show(cur + 1); }, 1300);
-  });
-  show(0); synergy();
-}
 
-
-// W9: Whisper game — barriers garble the actual message; feedback repairs it
-function renderVisComm(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Interactive Communication Loop & Noise Barriers';
-  const barriers = [['filtering', 'Filtering', 'only good news travels up'], ['overload', 'Info overload', 'too much at once'], ['emotion', 'Strong emotion', 'feelings colour words'], ['jargon', 'Jargon', 'insider words confuse']];
-  const on = new Set();
-  let feedback = false;
-  const garbled = [
-    '“Meet at 4 PM with two blue markers.”',
-    '“Meet at 4 PM with blue markers.” (a detail dropped)',
-    '“Meet at 5 PM with a blue box?”',
-    '“Eat five pies with hens.” — the whisper game gone wrong!',
-    '“??? …” — meaning lost. Sender ≠ receiver.',
-  ];
-  el.innerHTML = `
-    <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-      <span class="px-3 py-2 rounded-xl bg-[#123c8c] text-white">🗣 Sender</span><span>→ encode →</span>
-      <span id="cm-ch" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900">Channel · clear</span><span>→ decode →</span>
-      <span id="cm-rx" class="px-3 py-2 rounded-xl bg-emerald-600 text-white">👂 Receiver</span>
-    </div>
-    <div class="obx-scene bg-slate-50 p-4 text-center">
-      <div class="text-xs uppercase tracking-wider font-bold text-slate-500">Sent</div>
-      <div class="font-semibold">“Meet at 4 PM with two blue markers.”</div>
-      <div class="text-2xl my-1" aria-hidden="true">⬇ 📡 ⬇</div>
-      <div class="text-xs uppercase tracking-wider font-bold text-slate-500">Received</div>
-      <div id="cm-got" class="font-display text-xl font-bold text-[#13223b]" aria-live="polite"></div>
-    </div>
-    <div class="flex flex-wrap justify-center gap-2">
-      ${barriers.map(b => `<button data-bk="${b[0]}" class="cm-tog obx-chip" aria-pressed="false" title="${b[2]}">+ ${b[1]}</button>`).join('')}
-      <button id="cm-fb" class="obx-chip" aria-pressed="false">↩ Add feedback loop</button>
-    </div>
-    <div id="cm-msg" class="obx-out text-center" aria-live="polite"></div>
-    <details class="ob-more"><summary>Also: richness ladder — pick the channel</summary>
-      <div class="pt-3 flex flex-wrap items-center gap-1.5 text-xs font-bold">
-        <span class="px-2.5 py-2 rounded-lg bg-slate-100 border">📄 Reports · leanest</span>→
-        <span class="px-2.5 py-2 rounded-lg bg-slate-100 border">✉️ Email</span>→
-        <span class="px-2.5 py-2 rounded-lg bg-blue-50 border border-blue-200">📞 Phone</span>→
-        <span class="px-2.5 py-2 rounded-lg bg-blue-100 border border-blue-300">📹 Video</span>→
-        <span class="px-2.5 py-2 rounded-lg bg-[#123c8c] text-white">🤝 Face-to-face · richest</span>
-      </div>
-      <p class="text-sm text-slate-600 pt-2">Sensitive or tricky news needs a <strong>rich</strong> channel: tone, gestures and instant feedback keep meaning clear. Networks: Chain = rigid order · Wheel = central boss · All-Channel = everyone talks, highest satisfaction.</p>
-    </details>`;
-  function paint() {
-    const n = on.size;
-    document.getElementById('cm-got').textContent = feedback && n ? garbled[0] + ' ✓ checked!' : garbled[n];
-    document.getElementById('cm-ch').textContent = n ? `Channel · ${n} noise barrier${n > 1 ? 's' : ''}` : 'Channel · clear';
-    const rx = document.getElementById('cm-rx');
-    rx.className = `px-3 py-2 rounded-xl text-white ${feedback || n === 0 ? 'bg-emerald-600' : n <= 2 ? 'bg-amber-600' : 'bg-rose-600'}`;
-    document.getElementById('cm-msg').innerHTML = feedback
-      ? '<strong>Feedback saves it:</strong> “Did you say 4 PM, two blue markers?” — receiver checks, sender confirms. Message sent = message received.'
-      : n === 0 ? '<strong>Crystal clear.</strong> Now add barriers and watch the message twist.'
-      : `<strong>${[...on].map(k => barriers.find(b => b[0] === k)[1]).join(' + ')}</strong> twisted the meaning. Real fix: ask for feedback.`;
-    el.querySelectorAll('.cm-tog').forEach(b => b.setAttribute('aria-pressed', String(on.has(b.dataset.bk))));
-    document.getElementById('cm-fb').setAttribute('aria-pressed', String(feedback));
-  }
-  el.querySelectorAll('.cm-tog').forEach(b => b.addEventListener('click', () => { on.has(b.dataset.bk) ? on.delete(b.dataset.bk) : on.add(b.dataset.bk); paint(); }));
-  document.getElementById('cm-fb').addEventListener('click', () => { feedback = !feedback; paint(); });
-  paint();
-}
-
-
-// W10: SLII readiness slider + Blake & Mouton 9×9 grid you can move in
-function renderVisLeadership(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Situational Leadership (SLII) & Team Management (9,9)';
-  const stages = [
-    ['D1 · Enthusiastic beginner', 'S1 · Directing', 'High commitment, low skill → clear step-by-step instructions.'],
-    ['D2 · Learner', 'S2 · Coaching', 'Guide the task AND encourage why it matters.'],
-    ['D3 · Capable', 'S3 · Supporting', 'Listen, praise, and decide together.'],
-    ['D4 · Expert', 'S4 · Delegating', 'Step back, trust them, let them own it.'],
-  ];
-  let task = 9, people = 9;
-  el.innerHTML = `
-    <div>
-      <div class="flex justify-between text-xs font-bold"><span>🧭 Follower readiness</span><span id="sl-d" class="text-[#047857]"></span></div>
-      <input id="sl-range" type="range" min="0" max="3" step="1" value="0" class="obx-range" aria-label="Follower readiness from beginner to expert">
-      <div class="flex justify-between text-[11px] text-slate-500"><span>D1 beginner</span><span>D2</span><span>D3</span><span>D4 expert</span></div>
-      <div id="sl-out" class="obx-out mt-2" aria-live="polite"></div>
-    </div>
-    <details class="ob-more" open><summary>Blake &amp; Mouton grid — move the leader</summary>
-      <div class="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-        <svg viewBox="0 0 200 200" class="w-full max-w-[230px] mx-auto" role="img" aria-label="Leadership grid: concern for people vertical, concern for tasks horizontal">
-          <rect x="30" y="10" width="160" height="160" fill="#f8fafc" stroke="#cbd5e1"/>
-          <rect x="110" y="10" width="80" height="80" fill="#d1fae5"/>
-          <text x="150" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">(9,9) TEAM</text>
-          <text x="70" y="30" text-anchor="middle" font-size="11" fill="#64748b">(1,9) snacks only</text>
-          <text x="150" y="160" text-anchor="middle" font-size="11" fill="#64748b">(9,1) yelling coach</text>
-          <circle id="bm-dot" r="10" fill="#b88e28" stroke="#fff" stroke-width="3"/>
-          <text x="110" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Concern for TASKS →</text>
-          <text x="14" y="95" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 14 95)" text-anchor="middle">Concern for PEOPLE →</text>
-        </svg>
-        <div class="space-y-3 text-xs font-bold">
-          <label class="block">📋 Tasks <span id="bm-t">9</span>/9<input id="bm-task" type="range" min="1" max="9" value="9" class="obx-range" aria-label="Concern for tasks"></label>
-          <label class="block">🧸 People <span id="bm-p">9</span>/9<input id="bm-people" type="range" min="1" max="9" value="9" class="obx-range" aria-label="Concern for people"></label>
-          <div id="bm-out" class="obx-out" aria-live="polite"></div>
+  function renderMission() {
+    const m = world.missions[mission];
+    const kindLabel = { choice: 'Choose wisely', collect: 'Collect the right ones', order: 'Tap in the right order', match: 'Match it', clues: 'Read the clues, give the verdict' }[m.type] || 'Mission';
+    el.innerHTML = sceneHTML() + `
+      <div class="rounded-3xl border-2 border-amber-200 bg-amber-50/60 p-4 sm:p-5 space-y-3 obw-pop">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-display text-xl sm:text-2xl font-bold text-[#13223b]">Mission ${mission + 1}: ${m.title}</div>
+          <span class="text-[11px] font-black uppercase tracking-wider bg-white border border-amber-300 text-amber-800 rounded-full px-2.5 py-1 shrink-0">${kindLabel}</span>
         </div>
-      </div>
-    </details>`;
-  function showSl(i) {
-    document.getElementById('sl-d').textContent = stages[i][0];
-    document.getElementById('sl-out').innerHTML = `<strong class="text-base">Match it → ${stages[i][1]}</strong><br>${stages[i][2]}`;
-  }
-  function showBm() {
-    document.getElementById('bm-t').textContent = task;
-    document.getElementById('bm-p').textContent = people;
-    const dot = document.getElementById('bm-dot');
-    dot.setAttribute('cx', 30 + (task - 1) / 8 * 160);
-    dot.setAttribute('cy', 170 - (people - 1) / 8 * 160);
-    const label = task >= 8 && people >= 8 ? '🏆 <strong>(9,9) Team management</strong> — high tasks AND high people. The strongest style on the grid.'
-      : task >= 8 && people <= 3 ? '📋 <strong>Task-only (9,1):</strong> strict coach yells nonstop — kids score, then quit in tears.'
-      : people >= 8 && task <= 3 ? '🧸 <strong>People-only (1,9):</strong> super sweet coach, everyone smiles — loses every match.'
-      : `You are at <strong>(${task},${people})</strong>. Slide both concerns up toward (9,9).`;
-    document.getElementById('bm-out').innerHTML = label;
-  }
-  document.getElementById('sl-range').addEventListener('input', e => showSl(Number(e.target.value)));
-  document.getElementById('bm-task').addEventListener('input', e => { task = Number(e.target.value); showBm(); });
-  document.getElementById('bm-people').addEventListener('input', e => { people = Number(e.target.value); showBm(); });
-  showSl(0); showBm();
-}
+        <p class="text-[15px] leading-relaxed text-slate-800">${m.prompt}</p>
+        <div id="obw-opts" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        <div id="obw-fb" aria-live="polite"></div>
+      </div>`;
+    const optsEl = el.querySelector('#obw-opts');
+    const fbEl = el.querySelector('#obw-fb');
+    const order = m.type === 'order' ? shuffled(m.options, data.week * 10 + mission) : m.options.map((v, i) => ({ v, i }));
+    let found = 0, picked = new Set(), nextOrder = 0, done = false;
+    const need = m.type === 'collect' || m.type === 'clues' ? m.options.filter(o => o.ok).length : m.type === 'order' ? m.options.length : 1;
 
+    function feedback(html, good) {
+      fbEl.innerHTML = `<div class="obw-pop rounded-2xl p-3.5 text-sm leading-relaxed border ${good ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-rose-50 border-rose-300 text-rose-900'}">${html}</div>`;
+    }
+    function complete() {
+      if (done) return; done = true; stars++;
+      const last = mission === total - 1;
+      fbEl.innerHTML = `
+        <div class="obw-pop rounded-2xl p-4 border bg-emerald-50 border-emerald-300 text-emerald-900 space-y-2">
+          <div class="text-lg font-black">⭐ Mission complete!</div>
+          <p class="text-sm leading-relaxed"><strong>Exam line:</strong> ${m.teach}</p>
+          <button id="obw-next" class="ob-btn px-5 rounded-xl bg-[#123c8c] text-white text-sm font-bold min-h-[48px]">${last ? '🏆 Finish the world' : `Mission ${mission + 2} →`}</button>
+        </div>`;
+      if (typeof playChime === 'function') playChime(659.25);
+      el.querySelector('#obw-next').addEventListener('click', () => { mission++; last ? renderFinish() : renderMission(); });
+    }
 
-// W11: Leave-the-chair simulation + dependence I·S·N switches
-function renderVisPower(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Formal vs. Personal Power (Chair vs. You)';
-  const bases = [
-    ['Formal', '🪑 Legitimate', 'Compliance', 'From your official title.'],
-    ['Formal', '🎁 Reward', 'Compliance', 'Control over bonuses & perks.'],
-    ['Formal', '⚠️ Coercive', 'Resistance', 'Fear & punishment.'],
-    ['Personal', '🧠 Expert', 'Commitment', 'Rare skill & knowledge.'],
-    ['Personal', '❤️ Referent', 'Commitment', 'Trust, respect & admiration.'],
-  ];
-  let left = false;
-  const dep = { i: true, s: true, n: false };
-  el.innerHTML = `
-    <div class="flex flex-wrap items-center gap-3">
-      <button id="pw-leave" class="obx-chip obx-on" aria-pressed="false">🚶 Leave the chair (change jobs)</button>
-      <span id="pw-who" class="text-sm font-bold text-[#13223b]">You are sitting in the manager’s chair 🪑</span>
-    </div>
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
-      ${bases.map((b, i) => `<div data-pw="${i}" class="obx-fade p-3.5 rounded-2xl border ${b[0] === 'Personal' ? 'bg-blue-50 border-blue-300' : 'bg-slate-50 border-slate-300'}">
-        <div class="text-[11px] font-bold uppercase ${b[0] === 'Personal' ? 'text-[#123c8c]' : 'text-slate-500'}">${b[0]}${b[0] === 'Formal' ? ' · chair' : ' · you'}</div>
-        <div class="font-bold text-sm mt-0.5">${b[1]}</div><p class="text-xs text-slate-600 mt-1">${b[3]}</p>
-        <div class="pt-2 mt-2 border-t border-slate-200 text-xs font-bold ${b[2] === 'Commitment' ? 'text-emerald-700' : b[2] === 'Resistance' ? 'text-rose-600' : 'text-amber-700'}">→ ${b[2]}</div>
-      </div>`).join('')}
-    </div>
-    <div id="pw-out" class="obx-out" aria-live="polite"></div>
-    <details class="ob-more"><summary>Also: why people depend on you — I · S · N</summary>
-      <div class="pt-3 space-y-3">
-        <p class="text-sm text-slate-600">Only water bottle in a desert 💧 — power grows when what you control is:</p>
-        <div class="flex flex-wrap gap-2">
-          ${[['i', 'Important'], ['s', 'Scarce'], ['n', 'Non-substitutable']].map(([k, l]) => `<button data-dep="${k}" class="obx-chip" aria-pressed="${dep[k]}">${l}</button>`).join('')}
-        </div>
-        <div class="h-4 rounded-full bg-slate-100 overflow-hidden"><div id="dep-bar" class="h-full rounded-full obx-fade" style="background:#123c8c"></div></div>
-        <div id="dep-out" class="text-sm font-semibold text-[#13223b]" aria-live="polite"></div>
-        <p class="text-[11px] text-slate-400">Bar is a qualitative picture of the textbook rule, not measured data. Soft tactics (rational persuasion, consultation) beat hard pressure.</p>
-      </div>
-    </details>`;
-  function paint() {
-    el.querySelectorAll('[data-pw]').forEach((card, i) => {
-      const formal = bases[i][0] === 'Formal';
-      card.style.opacity = left && formal ? .28 : 1;
-      card.style.filter = left && formal ? 'grayscale(1)' : 'none';
-      card.style.transform = left && !formal ? 'translateY(-4px)' : 'none';
+    order.forEach(({ v: opt, i: idx }) => {
+      const b = document.createElement('button');
+      b.className = 'obw-opt';
+      b.innerHTML = `<span class="text-2xl mr-2" aria-hidden="true">${opt.e}</span>${opt.t}`;
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => {
+        if (done || picked.has(idx)) return;
+        if (m.type === 'order') {
+          if (idx === nextOrder) {
+            picked.add(idx); nextOrder++; b.classList.add('obw-good'); b.setAttribute('aria-pressed', 'true');
+            b.innerHTML = `<span class="inline-flex w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black items-center justify-center mr-2">${nextOrder}</span>${opt.e} ${opt.t}`;
+            feedback(`✅ ${opt.fb}`, true);
+            if (nextOrder === need) complete();
+          } else { b.classList.add('obw-shake'); setTimeout(() => b.classList.remove('obw-shake'), 450); feedback(`🤔 Not yet — think what comes ${nextOrder === 0 ? 'first' : 'next'}.`, false); }
+          return;
+        }
+        if (m.type === 'collect' || m.type === 'clues') {
+          if (opt.ok) {
+            picked.add(idx); found++; b.classList.add('obw-good'); b.setAttribute('aria-pressed', 'true');
+            feedback(`✅ ${opt.fb} <strong>(${found}/${need})</strong>`, true);
+            if (found === need) complete();
+          } else { b.classList.add('obw-bad'); feedback(`❌ ${opt.fb}`, false); }
+          return;
+        }
+        // choice / match: one right answer, wrong teaches and retries
+        if (opt.ok) {
+          picked.add(idx); b.classList.add('obw-good'); b.setAttribute('aria-pressed', 'true');
+          feedback(`✅ ${opt.fb}`, true); complete();
+        } else { b.classList.add('obw-bad', 'obw-shake'); setTimeout(() => b.classList.remove('obw-shake'), 450); feedback(`❌ ${opt.fb} <strong>Try again.</strong>`, false); }
+      });
+      optsEl.appendChild(b);
     });
-    document.getElementById('pw-leave').textContent = left ? '🪑 Sit back in the chair' : '🚶 Leave the chair (change jobs)';
-    document.getElementById('pw-leave').setAttribute('aria-pressed', String(left));
-    document.getElementById('pw-who').textContent = left ? 'You left. The chair stayed behind 🪑' : 'You are sitting in the manager’s chair 🪑';
-    document.getElementById('pw-out').innerHTML = left
-      ? '<strong>Formal power stayed with the chair</strong> — title, rewards and punishment belong to the seat. <strong>Expert + Referent travelled with YOU</strong> — and they earn commitment, the strongest response.'
-      : 'Tap <strong>Leave the chair</strong> and watch which powers follow you out the door.';
-    const n = Object.values(dep).filter(Boolean).length;
-    document.getElementById('dep-bar').style.width = [8, 38, 68, 100][n] + '%';
-    document.getElementById('dep-out').textContent = ['No dependence — no power over anyone.', 'A little dependence.', 'Strong dependence — real power growing.', 'Maximum dependence: important + scarce + no substitute = power!'][n];
-    el.querySelectorAll('[data-dep]').forEach(b => b.setAttribute('aria-pressed', String(dep[b.dataset.dep])));
   }
-  document.getElementById('pw-leave').addEventListener('click', () => { left = !left; paint(); });
-  el.querySelectorAll('[data-dep]').forEach(b => b.addEventListener('click', () => { dep[b.dataset.dep] = !dep[b.dataset.dep]; paint(); }));
-  paint();
-}
 
-
-// W12: Orange negotiation simulator + Thomas–Kilmann style map
-function renderVisConflict(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Fixed Pie vs. Bigger Pie (Win–Win Negotiation)';
-  const modes = {
-    compete: ['😤 Compete (fixed pie)', 100, 0, 'One sister grabs the whole orange. Winner + loser — relationship pays.'],
-    compromise: ['✂️ Compromise (split it)', 50, 50, 'Half each. Fair-looking… but juice sister loses half her juice, peel sister half her peel.'],
-    collaborate: ['🍊 Collaborate (ask WHY)', 100, 100, 'One wants juice, other wants peel for cake → 100% juice + 100% peel. Bigger pie, true win–win!'],
-  };
-  let cur = 'compromise';
-  const styles = [['Competing', 88, 14, 'High assert · low cooperate'], ['Collaborating', 88, 86, 'High assert · high cooperate = win–win'], ['Compromising', 50, 50, 'Middle · middle — split the difference'], ['Avoiding', 14, 14, 'Low · low — walk away'], ['Accommodating', 14, 86, 'Low assert · high cooperate — give in']];
-  el.innerHTML = `
-    <div class="flex flex-wrap gap-2">${Object.entries(modes).map(([k, v]) => `<button data-cf="${k}" class="obx-chip" aria-pressed="${k === cur}">${v[0]}</button>`).join('')}</div>
-    <div class="grid grid-cols-1 sm:grid-cols-[auto,1fr] gap-4 items-center">
-      <div class="text-center text-7xl" id="cf-orange" aria-hidden="true">🍊</div>
-      <div class="space-y-2.5 text-xs font-bold">
-        <div>🧃 Sister A · juice <span id="cf-ja"></span><div class="h-4 rounded-full bg-slate-100 overflow-hidden mt-1"><div id="cf-jbar" class="h-full obx-fade" style="background:#f97316"></div></div></div>
-        <div>🍰 Sister B · peel <span id="cf-pb"></span><div class="h-4 rounded-full bg-slate-100 overflow-hidden mt-1"><div id="cf-pbar" class="h-full obx-fade" style="background:#059669"></div></div></div>
-      </div>
-    </div>
-    <div id="cf-out" class="obx-out" aria-live="polite"></div>
-    <details class="ob-more"><summary>Also: the 5 conflict styles map</summary>
-      <div class="pt-3 grid grid-cols-1 sm:grid-cols-[auto,1fr] gap-4 items-center">
-        <svg viewBox="0 0 200 200" class="w-full max-w-[220px] mx-auto" role="img" aria-label="Thomas Kilmann grid: assertiveness vertical, cooperativeness horizontal">
-          <rect x="30" y="10" width="160" height="160" fill="#f8fafc" stroke="#cbd5e1"/>
-          <rect x="110" y="10" width="80" height="80" fill="#d1fae5"/>
-          ${styles.map((s, i) => `<g data-cf-style="${i}"><circle cx="${30 + s[2] / 100 * 160}" cy="${170 - s[1] / 100 * 160}" r="9" fill="#fff" stroke="#0f766e" stroke-width="3"/><text x="${30 + s[2] / 100 * 160}" y="${174 - s[1] / 100 * 160}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">${i + 1}</text></g>`).join('')}
-          <text x="110" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Cooperativeness →</text>
-          <text x="14" y="95" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 14 95)" text-anchor="middle">Assertiveness →</text>
-        </svg>
-        <div class="space-y-1.5">${styles.map((s, i) => `<button data-cf-pick="${i}" class="obx-chip w-full text-left" aria-pressed="false">${i + 1} · ${s[0]}</button>`).join('')}
-        <div id="cf-style-out" class="text-sm text-slate-700 pt-1" aria-live="polite">Tap a style. Moderate <strong>task</strong> conflict can boost ideas; <strong>relationship</strong> conflict almost always hurts. Know your <strong>BATNA</strong> — best backup if you walk away.</div></div>
-      </div>
-    </details>`;
-  function paint() {
-    const m = modes[cur];
-    el.querySelectorAll('[data-cf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cf === cur)));
-    document.getElementById('cf-orange').textContent = cur === 'compete' ? '😤🍊' : cur === 'compromise' ? '🍊✂️' : '🍊🎉';
-    document.getElementById('cf-ja').textContent = m[1] + '%';
-    document.getElementById('cf-pb').textContent = m[2] + '%';
-    document.getElementById('cf-jbar').style.width = m[1] + '%';
-    document.getElementById('cf-pbar').style.width = m[2] + '%';
-    document.getElementById('cf-out').innerHTML = `<strong>${m[0]}:</strong> ${m[3]}`;
-  }
-  el.querySelectorAll('[data-cf]').forEach(b => b.addEventListener('click', () => { cur = b.dataset.cf; paint(); }));
-  el.querySelectorAll('[data-cf-pick]').forEach(b => b.addEventListener('click', () => {
-    const s = styles[Number(b.dataset.cfPick)];
-    el.querySelectorAll('[data-cf-pick]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    document.getElementById('cf-style-out').innerHTML = `<strong>${s[0]}:</strong> ${s[3]}.`;
-  }));
-  paint();
-}
-
-
-// W13: 4 Org Design SVGs + Span of Control Calculator
-function renderVisSpan(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Org Structure Blueprints & Span of Control';
-  const designs = [
-    { n: 'Simple', d: 'One captain directs 5 friends — super fast, zero paperwork.', svg: `<svg viewBox="0 0 240 110" class="w-full max-w-[220px]"><rect x="85" y="8" width="70" height="24" rx="6" fill="#123c8c"/><text x="120" y="24" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">Owner</text><line x1="120" y1="32" x2="40" y2="70" stroke="#94a3b8" stroke-width="2"/><line x1="120" y1="32" x2="120" y2="70" stroke="#94a3b8" stroke-width="2"/><line x1="120" y1="32" x2="200" y2="70" stroke="#94a3b8" stroke-width="2"/><circle cx="40" cy="80" r="13" fill="#dbeafe" stroke="#123c8c"/><circle cx="120" cy="80" r="13" fill="#dbeafe" stroke="#123c8c"/><circle cx="200" cy="80" r="13" fill="#dbeafe" stroke="#123c8c"/></svg>` },
-    { n: 'Bureaucracy', d: 'Clear rules, layers, and departments — reliable at big scale.', svg: `<svg viewBox="0 0 240 110" class="w-full max-w-[220px]"><rect x="85" y="6" width="70" height="20" rx="4" fill="#123c8c"/><text x="120" y="20" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">CEO</text><line x1="120" y1="26" x2="60" y2="46" stroke="#94a3b8"/><line x1="120" y1="26" x2="180" y2="46" stroke="#94a3b8"/><rect x="26" y="46" width="68" height="20" rx="4" fill="#b88e28"/><text x="60" y="60" text-anchor="middle" font-size="12" fill="#fff">Ops</text><rect x="146" y="46" width="68" height="20" rx="4" fill="#b88e28"/><text x="180" y="60" text-anchor="middle" font-size="12" fill="#fff">Finance</text><rect x="26" y="80" width="28" height="16" rx="3" fill="#e2e8f0"/><rect x="66" y="80" width="28" height="16" rx="3" fill="#e2e8f0"/><rect x="146" y="80" width="28" height="16" rx="3" fill="#e2e8f0"/><rect x="186" y="80" width="28" height="16" rx="3" fill="#e2e8f0"/></svg>` },
-    { n: 'Matrix', d: 'Dual bosses (functional + project) — flexible teamwork.', svg: `<svg viewBox="0 0 240 110" class="w-full max-w-[220px]"><rect x="76" y="6" width="44" height="18" rx="4" fill="#123c8c"/><text x="98" y="19" text-anchor="middle" font-size="12" fill="#fff">Design</text><rect x="136" y="6" width="44" height="18" rx="4" fill="#123c8c"/><text x="158" y="19" text-anchor="middle" font-size="12" fill="#fff">Tech</text><rect x="12" y="42" width="44" height="18" rx="4" fill="#b88e28"/><text x="34" y="55" text-anchor="middle" font-size="12" fill="#fff">App A</text><rect x="12" y="76" width="44" height="18" rx="4" fill="#b88e28"/><text x="34" y="89" text-anchor="middle" font-size="12" fill="#fff">App B</text><line x1="98" y1="24" x2="98" y2="92" stroke="#123c8c" stroke-dasharray="3 2"/><line x1="158" y1="24" x2="158" y2="92" stroke="#123c8c" stroke-dasharray="3 2"/><line x1="56" y1="51" x2="188" y2="51" stroke="#b88e28" stroke-dasharray="3 2"/><line x1="56" y1="85" x2="188" y2="85" stroke="#b88e28" stroke-dasharray="3 2"/><circle cx="98" cy="51" r="7" fill="#059669"/><circle cx="158" cy="51" r="7" fill="#059669"/><circle cx="98" cy="85" r="7" fill="#059669"/><circle cx="158" cy="85" r="7" fill="#059669"/></svg>` },
-    { n: 'Virtual', d: 'Tiny core team that outsources the rest through partners.', svg: `<svg viewBox="0 0 240 110" class="w-full max-w-[220px]"><circle cx="120" cy="55" r="22" fill="#123c8c"/><text x="120" y="59" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">CORE</text><line x1="98" y1="55" x2="40" y2="28" stroke="#b88e28" stroke-dasharray="4 3" stroke-width="2"/><line x1="142" y1="55" x2="200" y2="28" stroke="#b88e28" stroke-dasharray="4 3" stroke-width="2"/><line x1="98" y1="55" x2="40" y2="86" stroke="#b88e28" stroke-dasharray="4 3" stroke-width="2"/><line x1="142" y1="55" x2="200" y2="86" stroke="#b88e28" stroke-dasharray="4 3" stroke-width="2"/><circle cx="40" cy="28" r="14" fill="#fef3c7" stroke="#b88e28"/><circle cx="200" cy="28" r="14" fill="#fef3c7" stroke="#b88e28"/><circle cx="40" cy="86" r="14" fill="#fef3c7" stroke="#b88e28"/><circle cx="200" cy="86" r="14" fill="#fef3c7" stroke="#b88e28"/></svg>` },
-  ];
-  el.innerHTML = `
-    <div class="flex flex-wrap gap-2">
-      ${designs.map((d, i) => `<button data-od="${i}" class="od-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">${d.n}</button>`).join('')}
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-      <div id="od-svg" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center min-h-[125px]"></div>
-      <div class="space-y-2 text-xs sm:text-sm">
-        <div id="od-desc" class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-slate-700"></div>
-        <details class="ob-more" open><summary>Span of control — try it: 4,096 workers</summary>
-          <div class="pt-3 space-y-2 text-xs font-bold">
-            <label class="block">👥 Workers per manager (span) <span id="span-v">4</span>
-              <input id="span-rng" type="range" min="2" max="12" step="1" value="4" class="obx-range" aria-label="Span of control"></label>
-            <div id="span-out" class="obx-out" aria-live="polite"></div>
-            <p class="text-[11px] text-slate-400 font-normal">Exact textbook maths: span 4 → 1,365 managers, span 8 → 585. Wider span = fewer layers = lower cost.</p>
-          </div></details>
-      </div>
-    </div>
-  `;
-  function show(i) {
-    el.querySelectorAll('.od-btn').forEach((b, idx) => {
-      b.className = `od-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${idx === i ? 'bg-[#123c8c] text-white border-[#123c8c]' : 'bg-white text-slate-700 border-slate-200'}`;
+  function renderFinish() {
+    el.innerHTML = sceneHTML() + `
+      <div class="obw-pop rounded-3xl p-5 sm:p-6 text-center text-white shadow-md" style="background:linear-gradient(135deg,${data.accent},#0c2963)">
+        <div class="text-6xl" aria-hidden="true">🏆</div>
+        <div class="font-display text-3xl font-bold mt-2">World complete — ⭐⭐⭐</div>
+        <p class="text-blue-100 text-sm mt-1">You explored ${world.world}. Now lock it in:</p>
+        <p class="font-display text-xl leading-snug mt-3">★ ${data.memoryHook}</p>
+        <div class="flex flex-wrap justify-center gap-2 mt-4">
+          <button id="obw-replay" class="ob-btn px-5 rounded-xl bg-white text-[#123c8c] text-sm font-bold min-h-[48px]">↻ Play again</button>
+          <button id="obw-quizjump" class="ob-btn px-5 rounded-xl bg-amber-400 text-[#13223b] text-sm font-bold min-h-[48px]">Did it click? Quiz ↓</button>
+        </div>
+      </div>`;
+    if (typeof playChime === 'function') playChime(783.99);
+    el.querySelector('#obw-replay').addEventListener('click', () => { mission = 0; stars = 0; renderMission(); });
+    el.querySelector('#obw-quizjump').addEventListener('click', () => {
+      const q = document.querySelector('[aria-label="Week quiz"]');
+      if (q) q.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    document.getElementById('od-svg').innerHTML = designs[i].svg;
-    document.getElementById('od-desc').innerHTML = `<strong>${designs[i].n} Design:</strong> ${designs[i].d}`;
   }
-  el.querySelectorAll('.od-btn').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.od))));
-  document.getElementById('span-rng').addEventListener('input', e => {
-    const span = Number(e.target.value);
-    document.getElementById('span-v').textContent = span;
-    let people = 4096, managers = 0, levels = 0;
-    while (people > 1) { people = Math.ceil(people / span); managers += people; levels++; }
-    document.getElementById('span-out').innerHTML = `Span <strong>${span}</strong> → <strong>${managers.toLocaleString('en-IN')} managers</strong> in <strong>${levels + 1} levels</strong> for 4,096 workers.`;
-  });
-  document.getElementById('span-rng').dispatchEvent(new Event('input'));
-  show(2);
+  renderMission();
 }
-
-// W14: Peel the culture onion + socialisation journey
-function renderVisSchein(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Schein’s 3-Layer Culture Onion';
-  const layers = [
-    ['1 · Artefacts', '👕', 'What you SEE on day one: dress, logos, office, cheers. Easiest to spot, easiest to change.', '#2563eb'],
-    ['2 · Espoused values', '📜', 'What the poster SAYS: “Be kind & curious.” Stated strategy and goals.', '#d97706'],
-    ['3 · Basic assumptions', '❤️', 'What everyone BELIEVES without saying: how we act when no boss watches. Deepest — hardest to change.', '#123c8c'],
-  ];
-  const journey = [['Pre-arrival', '🎒', 'Before joining: what you already believe and expect.'], ['Encounter', '😲', 'Reality check: “Oh, this place works differently!”'], ['Metamorphosis', '🦋', 'Settled in: the culture now feels like your own.']];
-  let cur = 0, j = 0;
-  el.innerHTML = `
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-      <svg viewBox="0 0 280 170" class="w-full max-w-[280px] mx-auto" role="img" aria-label="Culture onion with three layers">
-        <ellipse data-onion="0" cx="140" cy="85" rx="132" ry="76" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
-        <ellipse data-onion="1" cx="140" cy="92" rx="96" ry="54" fill="#fef3c7" stroke="#d97706" stroke-width="3"/>
-        <ellipse data-onion="2" cx="140" cy="100" rx="58" ry="32" fill="#123c8c"/>
-        <text x="140" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">1 · ARTEFACTS (visible)</text>
-        <text x="140" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">2 · ESPOUSED VALUES</text>
-        <text x="140" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="#f1d27a">3 · ASSUMPTIONS</text>
-      </svg>
-      <div class="space-y-2.5">
-        <div class="flex flex-wrap gap-2">${layers.map((l, i) => `<button data-layer="${i}" class="obx-chip" aria-pressed="${i === 0}">${l[1]} ${l[0]}</button>`).join('')}</div>
-        <div id="onion-out" class="obx-out" aria-live="polite"></div>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          ${[['📖 Stories', 'Founder legends & wins'], ['🎉 Rituals', 'Weekly traditions & awards'], ['👕 Symbols', 'Dress, desks & perks'], ['🗣 Language', 'Shared terms & slogans']].map(x => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><strong>${x[0]}</strong><div class="text-slate-600">${x[1]}</div></div>`).join('')}
-        </div>
-      </div>
-    </div>
-    <details class="ob-more"><summary>Also: joining a culture — 3 socialisation steps</summary>
-      <div class="pt-3 space-y-3">
-        <div class="flex flex-wrap gap-2">${journey.map((s, i) => `<button data-journey="${i}" class="obx-chip" aria-pressed="${i === 0}">${s[1]} ${i + 1} · ${s[0]}</button>`).join('')}</div>
-        <div id="journey-out" class="obx-out" aria-live="polite"></div>
-        <p class="text-sm text-slate-600">4 culture types: <strong>Clan</strong> family · <strong>Adhocracy</strong> creative · <strong>Hierarchy</strong> rules · <strong>Market</strong> results. Culture = deep personality; climate = today’s mood.</p>
-      </div>
-    </details>`;
-  function paint() {
-    el.querySelectorAll('[data-layer]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === cur)));
-    el.querySelectorAll('[data-onion]').forEach((o, i) => o.setAttribute('stroke-width', i === cur ? 6 : 3));
-    document.getElementById('onion-out').innerHTML = `<strong>${layers[cur][1]} ${layers[cur][0]}:</strong> ${layers[cur][2]}`;
-    el.querySelectorAll('[data-journey]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === j)));
-    document.getElementById('journey-out').innerHTML = `<strong>${journey[j][1]} ${journey[j][0]}:</strong> ${journey[j][2]}`;
-  }
-  el.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.layer); paint(); }));
-  el.querySelectorAll('[data-journey]').forEach(b => b.addEventListener('click', () => { j = Number(b.dataset.journey); paint(); }));
-  paint();
-}
-
-
-// W15: Reshape the ice cube + force-field balance you can tip
-function renderVisLewin(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Lewin’s 3 Steps & Force Field Analysis';
-  const steps = [
-    ['1 · Unfreeze', '🧊', 'Show WHY change is needed. Hammering a frozen cube cracks it — melt old habits first.'],
-    ['2 · Move', '💧', 'Pour into the new mould: train, coach, practise the new way.'],
-    ['3 · Refreeze', '⭐', 'Lock the new shape: update norms, rewards and rules — or it snaps back like a rubber band.'],
-  ];
-  let cur = 0, drive = 2, restrain = 2;
-  el.innerHTML = `
-    <div class="obx-scene bg-gradient-to-b from-sky-50 to-white p-4 text-center">
-      <div id="ice" class="text-7xl py-2 obx-fade" aria-hidden="true">🧊</div>
-      <div class="flex justify-center gap-2 flex-wrap">${steps.map((s, i) => `<button data-ice="${i}" class="obx-chip" aria-pressed="${i === 0}">${s[1]} ${s[0]}</button>`).join('')}</div>
-      <div id="ice-out" class="obx-out mt-3 text-left" aria-live="polite"></div>
-    </div>
-    <details class="ob-more" open><summary>Force field — tip the balance</summary>
-      <div class="pt-3 space-y-3 text-xs font-bold">
-        <label class="block">➡️ Driving forces (new tech · competition · vision) <span id="ff-d"></span>
-          <input id="ff-drive" type="range" min="0" max="4" step="1" value="2" class="obx-range" aria-label="Driving forces strength"></label>
-        <label class="block">⬅️ Restraining forces (habit · fear · insecurity) <span id="ff-r"></span>
-          <input id="ff-restrain" type="range" min="0" max="4" step="1" value="2" class="obx-range" aria-label="Restraining forces strength"></label>
-        <div class="relative h-8 rounded-full bg-slate-100 overflow-hidden">
-          <div id="ff-bar" class="absolute top-0 bottom-0 obx-fade" style="background:#123c8c"></div>
-          <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-[#b88e28]"></div>
-          <div id="ff-dot" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 text-lg obx-actor" aria-hidden="true">🧊</div>
-        </div>
-        <div id="ff-out" class="obx-out" aria-live="polite"></div>
-        <p class="text-[11px] text-slate-400 font-normal">Sliders are a qualitative picture of Lewin’s idea, not measured data. Smart change shrinks restraining forces (educate, involve, support) instead of only pushing harder — coercion last. External triggers: PESTEL.</p>
-      </div>
-    </details>`;
-  function paint() {
-    el.querySelectorAll('[data-ice]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === cur)));
-    document.getElementById('ice').textContent = steps[cur][1];
-    document.getElementById('ice-out').innerHTML = `<strong>${steps[cur][0]}:</strong> ${steps[cur][2]}`;
-    document.getElementById('ff-d').textContent = '●'.repeat(drive) + '○'.repeat(4 - drive);
-    document.getElementById('ff-r').textContent = '●'.repeat(restrain) + '○'.repeat(4 - restrain);
-    const pos = 50 + (drive - restrain) * 11;
-    document.getElementById('ff-dot').style.left = pos + '%';
-    const bar = document.getElementById('ff-bar');
-    bar.style.left = Math.min(50, pos) + '%'; bar.style.width = Math.abs(pos - 50) + '%';
-    document.getElementById('ff-out').innerHTML = drive > restrain
-      ? '<strong>Driving wins → change moves.</strong> Now refreeze it so it sticks.'
-      : drive < restrain ? '<strong>Restraining wins → status quo.</strong> Pushing harder breeds fear; first reduce habit & insecurity.'
-      : '<strong>Perfectly balanced → frozen status quo.</strong> Tip either side to move.';
-  }
-  el.querySelectorAll('[data-ice]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.ice); paint(); }));
-  document.getElementById('ff-drive').addEventListener('input', e => { drive = Number(e.target.value); paint(); });
-  document.getElementById('ff-restrain').addEventListener('input', e => { restrain = Number(e.target.value); paint(); });
-  paint();
-}
-
-
-// W16: Triple-bottom-line pillars + diversity depth dive + CSR pyramid
-function renderVisTriple(el, titleEl) {
-  if (titleEl) titleEl.textContent = 'Modern OB Pillars & Carroll’s CSR Pyramid';
-  const pillars = [
-    ['👥 People', '#123c8c', 'Diversity & respect: surface traits you see + deep values and ideas you discover. Watch stereotype threat — worrying you’ll confirm a label drains focus.'],
-    ['🌍 Planet', '#059669', 'Sustainability: clean energy, less waste, long-term care for the environment.'],
-    ['💰 Profit', '#b45309', 'Honest financial strength & fair pay — earned ethically, not at any cost.'],
-  ];
-  const csr = [['Philanthropic', 'Help society — be a good citizen'], ['Ethical', 'Do what is right, beyond the law'], ['Legal', 'Obey the laws'], ['Economic', 'Stay profitable — the foundation']];
-  const ethics = [['Utilitarian', 'Greatest good for the greatest number'], ['Rights', 'Protect privacy, free speech, whistle-blowers'], ['Justice', 'Fair rules, fairly applied']];
-  let cur = 0, depth = 0;
-  el.innerHTML = `
-    <div class="grid grid-cols-3 gap-2.5">
-      ${pillars.map((p, i) => `<button data-pillar="${i}" aria-pressed="${i === 0}" class="obx-fade rounded-2xl p-3 sm:p-4 text-white font-bold text-sm sm:text-base min-h-[76px]" style="background:${p[1]}">${p[0]}<span class="block text-[11px] font-semibold opacity-80 mt-1">${['include everyone', 'protect the earth', 'earn honestly'][i]}</span></button>`).join('')}
-    </div>
-    <div id="pillar-out" class="obx-out" aria-live="polite"></div>
-    <div>
-      <div class="flex justify-between text-xs font-bold"><span>🎨 Diversity iceberg — dive deeper</span><span id="depth-lbl" class="text-[#123c8c]">Surface</span></div>
-      <input id="depth-range" type="range" min="0" max="2" step="1" value="0" class="obx-range" aria-label="Diversity depth from surface to deep">
-      <div id="depth-out" class="text-sm text-slate-700" aria-live="polite"></div>
-    </div>
-    <details class="ob-more"><summary>Also: Carroll’s CSR pyramid & 3 ethical lenses</summary>
-      <div class="pt-3 space-y-3">
-        <div class="flex flex-col items-center gap-1.5 text-center text-xs font-bold max-w-xl mx-auto">
-          ${csr.map((c, i) => `<button data-csr="${i}" aria-pressed="false" class="obx-fade py-2.5 px-2 rounded-xl text-white" style="width:${40 + i * 20}%;background:${['#b88e28', '#123c8c', '#0369a1', '#1e293b'][i]}">${c[0]}</button>`).join('')}
-        </div>
-        <div id="csr-out" class="obx-out" aria-live="polite">Tap a pyramid layer. CSR = voluntarily helping society & environment beyond what law forces.</div>
-        <div class="flex flex-wrap gap-2">${ethics.map((e, i) => `<button data-ethic="${i}" class="obx-chip" aria-pressed="false">🔭 ${e[0]}</button>`).join('')}</div>
-        <div id="ethic-out" class="text-sm text-slate-700" aria-live="polite">Three lenses for an ethical decision — tap one. Plus work–life balance: boundaries against always-on emails and burnout.</div>
-      </div>
-    </details>`;
-  const depths = [['Surface', '👀 Age, gender, appearance — the tip of the iceberg, all you see at first.'], ['Getting to know', '💬 Habits, humour, working style start to show.'], ['Deep level', '❤️ Values, kindness, work ethic — this is what really predicts how well a team clicks.']];
-  function paint() {
-    el.querySelectorAll('[data-pillar]').forEach((b, i) => { b.setAttribute('aria-pressed', String(i === cur)); b.style.opacity = i === cur ? 1 : .55; b.style.transform = i === cur ? 'translateY(-3px)' : 'none'; });
-    document.getElementById('pillar-out').innerHTML = `<strong>${pillars[cur][0]}:</strong> ${pillars[cur][2]}`;
-    document.getElementById('depth-lbl').textContent = depths[depth][0];
-    document.getElementById('depth-out').innerHTML = `<strong>${depths[depth][0]}:</strong> ${depths[depth][1]}`;
-  }
-  el.querySelectorAll('[data-pillar]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.pillar); paint(); }));
-  document.getElementById('depth-range').addEventListener('input', e => { depth = Number(e.target.value); paint(); });
-  el.querySelectorAll('[data-csr]').forEach(b => b.addEventListener('click', () => {
-    const c = csr[Number(b.dataset.csr)];
-    el.querySelectorAll('[data-csr]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    document.getElementById('csr-out').innerHTML = `<strong>${c[0]} responsibility:</strong> ${c[1]}.`;
-  }));
-  el.querySelectorAll('[data-ethic]').forEach(b => b.addEventListener('click', () => {
-    const e = ethics[Number(b.dataset.ethic)];
-    el.querySelectorAll('[data-ethic]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    document.getElementById('ethic-out').innerHTML = `<strong>${e[0]} lens:</strong> ${e[1]}.`;
-  }));
-  paint();
-}
-
